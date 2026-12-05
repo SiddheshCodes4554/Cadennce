@@ -22,6 +22,23 @@ function isTauriRuntime(): boolean {
   );
 }
 
+/**
+ * Drift correction between local interpolated clock and authoritative GSMTC position.
+ * - Large delta (> 260ms): snap immediately (seek / buffering / track change).
+ * - Moderate delta (25..260ms): blend smoothly without visible jump.
+ * - Tiny delta (<= 25ms): preserve smooth local interpolation.
+ */
+export function computeReconciledPosition(
+  interpolatedMs: number,
+  incomingMs: number
+): number {
+  const diff = incomingMs - interpolatedMs;
+  const abs = Math.abs(diff);
+  if (abs > 260) return incomingMs;
+  if (abs > 25) return Math.round(interpolatedMs + diff * 0.25);
+  return interpolatedMs;
+}
+
 const sampleProvider = new DevelopmentSampleProvider();
 const windowsProvider = new WindowsGsmtcProvider();
 
@@ -44,6 +61,8 @@ interface PlayerState {
 
   status: PlaybackStatus;
   positionMs: number;
+  anchorPositionMs: number;
+  anchorPerfMs: number;
   playbackSpeed: number;
 
   initProvider: () => void;
@@ -53,7 +72,7 @@ interface PlayerState {
   pause: () => void;
   togglePlay: () => void;
   seek: (positionMs: number) => void;
-  advanceBy: (deltaMs: number) => void;
+  tickClock: (nowPerfMs: number) => void;
   setPlaybackSpeed: (speed: number) => void;
   nextTrack: () => void;
   prevTrack: () => void;
@@ -68,11 +87,15 @@ const EMPTY_CONTROLS: SupportedControls = {
   seek: false,
 };
 
+const nowPerf = () =>
+  typeof performance !== "undefined" ? performance.now() : Date.now();
+
 export const usePlayerStore = create<PlayerState>((set, get) => {
   const handleSnapshot = (snap: PlaybackSnapshot) => {
     const prev = get();
     const incomingTrack = snap.track;
     const trackChanged = incomingTrack?.id !== prev.track?.id;
+    const perfNow = nowPerf();
 
     if (prev.providerMode === "simulator") {
       const entry = sampleProvider.getCurrentEntry();
@@ -87,11 +110,12 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
         lyricsError: undefined,
         status: snap.status,
         positionMs: snap.positionMs,
+        anchorPositionMs: snap.positionMs,
+        anchorPerfMs: perfNow,
       });
       return;
     }
 
-    // Windows GSMTC mode: never mix sample metadata with real data
     if (!incomingTrack) {
       set({
         connectionStatus: snap.connectionStatus,
@@ -100,11 +124,18 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
         controls: snap.controls,
         status: snap.status,
         positionMs: 0,
+        anchorPositionMs: 0,
+        anchorPerfMs: perfNow,
         lyrics: null,
         lyricsStatus: "idle",
       });
       return;
     }
+
+    const reconciledPos =
+      trackChanged || snap.status !== "playing" || prev.status !== "playing"
+        ? snap.positionMs
+        : computeReconciledPosition(prev.positionMs, snap.positionMs);
 
     set({
       connectionStatus: snap.connectionStatus,
@@ -113,7 +144,9 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
       controls: snap.controls,
       track: incomingTrack,
       status: snap.status,
-      positionMs: snap.positionMs,
+      positionMs: reconciledPos,
+      anchorPositionMs: reconciledPos,
+      anchorPerfMs: perfNow,
     });
 
     if (trackChanged) {
@@ -157,6 +190,8 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
 
     status: "playing",
     positionMs: 1800,
+    anchorPositionMs: 1800,
+    anchorPerfMs: nowPerf(),
     playbackSpeed: 1,
 
     initProvider: () => {
@@ -176,12 +211,14 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
     play: () => {
       const p =
         get().providerMode === "windows" ? windowsProvider : sampleProvider;
+      set({ anchorPositionMs: get().positionMs, anchorPerfMs: nowPerf() });
       void p.play();
     },
 
     pause: () => {
       const p =
         get().providerMode === "windows" ? windowsProvider : sampleProvider;
+      set({ anchorPositionMs: get().positionMs, anchorPerfMs: nowPerf() });
       void p.pause();
     },
 
@@ -193,8 +230,15 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
 
     seek: (positionMs) => {
       const duration = get().track.durationMs;
-      const clamped = Math.max(0, Math.min(positionMs, duration || positionMs));
-      set({ positionMs: clamped });
+      const clamped = Math.max(
+        0,
+        Math.min(positionMs, duration || positionMs)
+      );
+      set({
+        positionMs: clamped,
+        anchorPositionMs: clamped,
+        anchorPerfMs: nowPerf(),
+      });
       if (get().providerMode === "simulator") {
         void sampleProvider.seek(clamped);
       } else {
@@ -202,24 +246,44 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
       }
     },
 
-    advanceBy: (deltaMs) => {
-      const { status, positionMs, track, playbackSpeed, providerMode } = get();
+    tickClock: (nowPerfMs) => {
+      const {
+        status,
+        anchorPositionMs,
+        anchorPerfMs,
+        track,
+        playbackSpeed,
+        providerMode,
+      } = get();
       if (status !== "playing") return;
-      const next = positionMs + deltaMs * playbackSpeed;
-      if (providerMode === "simulator" && track.durationMs > 0 && next >= track.durationMs) {
+
+      const elapsed = Math.max(0, nowPerfMs - anchorPerfMs);
+      const next = anchorPositionMs + elapsed * playbackSpeed;
+
+      if (
+        providerMode === "simulator" &&
+        track.durationMs > 0 &&
+        next >= track.durationMs
+      ) {
         void sampleProvider.seek(0);
       } else {
         const capped =
           track.durationMs > 0 ? Math.min(next, track.durationMs) : next;
         set({ positionMs: capped });
         if (providerMode === "simulator") {
-          // Keep simulator internal position synced without re-emitting
-          (sampleProvider as unknown as { positionMs: number }).positionMs = capped;
+          (sampleProvider as unknown as { positionMs: number }).positionMs =
+            capped;
         }
       }
     },
 
-    setPlaybackSpeed: (playbackSpeed) => set({ playbackSpeed }),
+    setPlaybackSpeed: (playbackSpeed) => {
+      set({
+        playbackSpeed,
+        anchorPositionMs: get().positionMs,
+        anchorPerfMs: nowPerf(),
+      });
+    },
 
     nextTrack: () => {
       const p =

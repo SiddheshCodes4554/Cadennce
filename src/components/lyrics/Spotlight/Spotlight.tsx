@@ -34,7 +34,7 @@ export const Spotlight: React.FC<LyricRendererProps> = ({
           return (
             <span
               key={word.id}
-              className={`${fontClass} relative inline-block transition-all duration-200`}
+              className={`${fontClass} relative inline-block transition-all duration-100`}
               style={{
                 fontSize: `${config.fontSizePx}px`,
                 fontWeight: config.fontWeight,

@@ -200,9 +200,43 @@ mod win_impl {
 
         let (position_ms, duration_ms) = match active.GetTimelineProperties() {
             Ok(tl) => {
-                let pos_100ns = tl.Position().map(|t| t.Duration).unwrap_or(0).max(0) as u64;
-                let end_100ns = tl.EndTime().map(|t| t.Duration).unwrap_or(0).max(0) as u64;
-                (pos_100ns / 10_000, end_100ns / 10_000)
+                let raw_pos_ms = tl.Position().map(|t| t.Duration).unwrap_or(0).max(0) as u64 / 10_000;
+                let end_ms = tl.EndTime().map(|t| t.Duration).unwrap_or(0).max(0) as u64 / 10_000;
+
+                // Extrapolate elapsed time since GSMTC LastUpdatedTime when Playing
+                // so Spotify / Windows sessions don't lag by 500ms-3000ms.
+                let extrapolated = if status == PlaybackStatus::Playing {
+                    let last_updated_100ns = tl
+                        .LastUpdatedTime()
+                        .map(|dt| dt.UniversalTime)
+                        .unwrap_or(0);
+                    if last_updated_100ns > 0 {
+                        let now_unix_100ns = std::time::SystemTime::now()
+                            .duration_since(std::time::UNIX_EPOCH)
+                            .map(|d| d.as_nanos() as i64 / 100)
+                            .unwrap_or(0);
+                        // Windows FILETIME epoch (1601-01-01) to Unix epoch (1970-01-01) in 100ns ticks
+                        const WIN_TO_UNIX_TICKS: i64 = 116_444_736_000_000_000;
+                        let now_win_100ns = now_unix_100ns + WIN_TO_UNIX_TICKS;
+                        let delta_ms = (now_win_100ns - last_updated_100ns) / 10_000;
+                        if delta_ms > 0 && delta_ms < 60_000 {
+                            raw_pos_ms.saturating_add(delta_ms as u64)
+                        } else {
+                            raw_pos_ms
+                        }
+                    } else {
+                        raw_pos_ms
+                    }
+                } else {
+                    raw_pos_ms
+                };
+
+                let clamped_pos = if end_ms > 0 {
+                    extrapolated.min(end_ms)
+                } else {
+                    extrapolated
+                };
+                (clamped_pos, end_ms)
             }
             Err(_) => (0, 0),
         };

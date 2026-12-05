@@ -1,3 +1,8 @@
+import {
+  detectInstrumentalState,
+  type InstrumentalDetectionOptions,
+  type InstrumentalState,
+} from "@/engines/lyrics/instrumental";
 import type {
   LyricLine,
   LyricsTimeline,
@@ -15,6 +20,7 @@ export interface TimelineSnapshot {
   previousLines: LyricLine[];
   upcomingLines: LyricLine[];
   timingPrecision: TimingPrecision;
+  instrumental: InstrumentalState;
 }
 
 export function clamp01(value: number): number {
@@ -32,7 +38,6 @@ export function formatTimeMs(ms: number): string {
 
 /**
  * Binary-search active line resolution in O(log n).
- * Handles unsynchronized timelines and pre-first-line gaps gracefully.
  */
 export function getActiveLineIndex(
   lines: LyricLine[],
@@ -59,6 +64,9 @@ export function getActiveLineIndex(
   return result;
 }
 
+/**
+ * Binary-search active word resolution in O(log n) for fast rap & dense lyrics.
+ */
 export function getActiveWordIndex(
   line: LyricLine | null | undefined,
   positionMs: number
@@ -66,13 +74,23 @@ export function getActiveWordIndex(
   if (!line || line.words.length === 0) return -1;
   const words = line.words;
   if (positionMs < words[0].startTime) return -1;
+  if (positionMs >= words[words.length - 1].startTime) return words.length - 1;
 
-  for (let i = words.length - 1; i >= 0; i--) {
-    if (positionMs >= words[i].startTime) {
-      return i;
+  let low = 0;
+  let high = words.length - 1;
+  let result = -1;
+
+  while (low <= high) {
+    const mid = (low + high) >> 1;
+    if (words[mid].startTime <= positionMs) {
+      result = mid;
+      low = mid + 1;
+    } else {
+      high = mid - 1;
     }
   }
-  return -1;
+
+  return result;
 }
 
 export function getWordProgress(word: LyricWord, positionMs: number): number {
@@ -89,6 +107,11 @@ export function getLineProgress(line: LyricLine, positionMs: number): number {
   return clamp01((positionMs - line.startTime) / duration);
 }
 
+const DEFAULT_INSTRUMENTAL_OPTS: InstrumentalDetectionOptions = {
+  enabled: true,
+  gapThresholdMs: 5500,
+};
+
 /**
  * Computes a complete, deterministic snapshot of the shared playback timeline.
  * Every animation component consumes this snapshot rather than computing time independently.
@@ -96,9 +119,10 @@ export function getLineProgress(line: LyricLine, positionMs: number): number {
 export function getTimelineSnapshot(
   timeline: LyricsTimeline,
   positionMs: number,
-  contextLines = 2
+  contextLines = 2,
+  instrumentalOpts: InstrumentalDetectionOptions = DEFAULT_INSTRUMENTAL_OPTS
 ): TimelineSnapshot {
-  const { lines, timingPrecision } = timeline;
+  const { lines, timingPrecision, duration } = timeline;
   if (lines.length === 0 || timingPrecision === "unsynchronized") {
     return {
       activeLineIndex: lines.length > 0 ? 0 : -1,
@@ -110,6 +134,7 @@ export function getTimelineSnapshot(
       previousLines: [],
       upcomingLines: lines.slice(1, 1 + contextLines),
       timingPrecision,
+      instrumental: { isInstrumental: false },
     };
   }
 
@@ -120,6 +145,14 @@ export function getTimelineSnapshot(
     activeLine && activeWordIndex >= 0
       ? activeLine.words[activeWordIndex]
       : null;
+
+  const instrumental = detectInstrumentalState(
+    lines,
+    activeLineIndex,
+    positionMs,
+    duration,
+    instrumentalOpts
+  );
 
   return {
     activeLineIndex,
@@ -137,5 +170,6 @@ export function getTimelineSnapshot(
       activeLineIndex + 1 + contextLines
     ),
     timingPrecision,
+    instrumental,
   };
 }

@@ -33,8 +33,8 @@ export const CinematicChoreography: React.FC<LyricRendererProps> = ({
         y: 0,
         opacity: 1,
         filter: "blur(0px)",
-        duration: Math.max(0.25, config.transitionDurationMs / 1000 / config.speed),
-        stagger: 0.045 / config.speed,
+        duration: Math.min(0.28, Math.max(0.14, config.transitionDurationMs / 1000 / config.speed)),
+        stagger: Math.min(0.025, 0.18 / Math.max(1, words.length)) / config.speed,
         ease: "power3.out",
         overwrite: true,
       }

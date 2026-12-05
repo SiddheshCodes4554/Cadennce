@@ -1,33 +1,15 @@
 import type {
   LyricLine,
   LyricsTimeline,
+  LyricTranslation,
   LyricWord,
   TimingPrecision,
 } from "@/types";
+import { computeWordEmphasis, tokenizeLyricText } from "@/engines/lyrics/tokenizer";
+import { isInstrumentalMarker } from "@/engines/lyrics/instrumental";
 
 const LINE_TAG_RE = /\[(\d{1,2}):(\d{2})(?:[.:](\d{2,3}))?\]/g;
 const WORD_TAG_RE = /<(\d{1,2}):(\d{2})(?:[.:](\d{2,3}))?>\s*([^<]+)/g;
-
-const STOP_WORDS = new Set([
-  "a",
-  "an",
-  "the",
-  "in",
-  "on",
-  "at",
-  "to",
-  "of",
-  "for",
-  "is",
-  "are",
-  "and",
-  "or",
-  "but",
-  "as",
-  "by",
-  "we",
-  "it",
-]);
 
 function toMs(min: string, sec: string, frac?: string): number {
   const m = Number.parseInt(min, 10);
@@ -42,18 +24,9 @@ function toMs(min: string, sec: string, frac?: string): number {
   return m * 60_000 + s * 1_000 + ms;
 }
 
-export function computeWordEmphasis(text: string): number {
-  const clean = text.toLowerCase().replace(/[^a-z0-9']/g, "");
-  if (!clean) return 0.85;
-  if (STOP_WORDS.has(clean)) return 0.72;
-  if (clean.length >= 8) return 1.35;
-  if (clean.length >= 6) return 1.18;
-  return 1.0;
-}
-
 /**
- * Distributes line duration across words proportionally by character weight
- * when only line-level timestamps exist. Always marks `isEstimated: true`.
+ * Distributes line duration across Unicode-safe tokens proportionally by visual character weight.
+ * Always marks `isEstimated: true`. Supports rapid rap words down to 20ms without drift.
  */
 export function buildEstimatedWords(
   lineId: string,
@@ -61,11 +34,11 @@ export function buildEstimatedWords(
   startTime: number,
   endTime: number
 ): LyricWord[] {
-  const tokens = text.trim().split(/\s+/).filter(Boolean);
+  const tokens = tokenizeLyricText(text);
   if (tokens.length === 0) return [];
 
-  const totalSpan = Math.max(200, endTime - startTime);
-  const weights = tokens.map((t) => Math.max(2, t.length));
+  const totalSpan = Math.max(80, endTime - startTime);
+  const weights = tokens.map((t) => Math.max(1.5, Array.from(t).length));
   const totalWeight = weights.reduce((acc, w) => acc + w, 0);
 
   let cursor = startTime;
@@ -80,9 +53,28 @@ export function buildEstimatedWords(
       id: `${lineId}-w-${idx}`,
       text: token,
       startTime: wStart,
-      endTime: Math.max(wStart + 40, wEnd),
+      endTime: Math.max(wStart + 20, wEnd),
       isEstimated: true,
       emphasis: computeWordEmphasis(token),
+    };
+  });
+}
+
+function buildExplicitWords(
+  lineId: string,
+  explicitWords: { startTime: number; text: string }[],
+  lineEndTime: number
+): LyricWord[] {
+  return explicitWords.map((ew, wIdx) => {
+    const nextWordStart = explicitWords[wIdx + 1]?.startTime ?? lineEndTime;
+    const safeEnd = Math.max(ew.startTime + 20, nextWordStart);
+    return {
+      id: `${lineId}-w-${wIdx}`,
+      text: ew.text,
+      startTime: ew.startTime,
+      endTime: safeEnd,
+      isEstimated: false,
+      emphasis: computeWordEmphasis(ew.text),
     };
   });
 }
@@ -94,8 +86,8 @@ export interface ParseLrcOptions {
 }
 
 /**
- * Parses Enhanced LRC, standard line-level LRC, or plain unsynchronized lyrics
- * into a unified LyricsTimeline with honest timingPrecision metadata.
+ * Parses Enhanced LRC, standard line-level LRC, bilingual dual-timestamp LRC,
+ * inline `//` / `||` translations, and plain unsynchronized lyrics.
  */
 export function parseLrc(
   rawText: string,
@@ -108,6 +100,7 @@ export function parseLrc(
     startTime: number;
     text: string;
     explicitWords?: { startTime: number; text: string }[];
+    inlineTranslation?: string;
   }
 
   const syncedEntries: ParsedEntry[] = [];
@@ -118,7 +111,6 @@ export function parseLrc(
     const trimmed = raw.trim();
     if (!trimmed) continue;
 
-    // Skip metadata tags like [ar:...], [ti:...], [al:...]
     if (/^\[[a-zA-Z]+:.*\]$/.test(trimmed)) continue;
 
     LINE_TAG_RE.lastIndex = 0;
@@ -144,8 +136,7 @@ export function parseLrc(
       const wTime = toMs(wMatch[1], wMatch[2], wMatch[3]);
       const chunk = wMatch[4].trim();
       if (chunk) {
-        // Handle multiple space-separated words after one tag if present
-        const subTokens = chunk.split(/\s+/).filter(Boolean);
+        const subTokens = tokenizeLyricText(chunk);
         subTokens.forEach((tok) => {
           explicitWords.push({ startTime: wTime, text: tok });
         });
@@ -162,16 +153,22 @@ export function parseLrc(
         });
       }
     } else {
+      // Support inline bilingual separator `//` or `||`
+      const sepMatch = content.split(/\s*(?:\|\||\/\/)\s*/);
+      const primaryText = sepMatch[0].trim();
+      const inlineTranslation =
+        sepMatch.length > 1 && sepMatch[1].trim() ? sepMatch[1].trim() : undefined;
+
       for (const lineStart of lineTimes) {
         syncedEntries.push({
           startTime: lineStart,
-          text: content,
+          text: primaryText,
+          inlineTranslation,
         });
       }
     }
   }
 
-  // Unsynchronized fallback
   if (syncedEntries.length === 0) {
     const fallbackLines: LyricLine[] = plainLines.map((text, idx) => {
       const id = `${trackId}-u-${idx}`;
@@ -180,6 +177,7 @@ export function parseLrc(
         startTime: 0,
         endTime: durationMs,
         text,
+        isInstrumental: isInstrumentalMarker(text),
         words: buildEstimatedWords(id, text, 0, durationMs),
       };
     });
@@ -193,34 +191,78 @@ export function parseLrc(
     };
   }
 
+  // Stable sort preserving order for identical timestamps (bilingual pairs)
   syncedEntries.sort((a, b) => a.startTime - b.startTime);
+
+  // Group identical timestamps (within 30ms) as primary + translation
+  interface GroupedEntry {
+    primary: ParsedEntry;
+    secondary?: ParsedEntry;
+  }
+  const grouped: GroupedEntry[] = [];
+  for (const entry of syncedEntries) {
+    const prev = grouped[grouped.length - 1];
+    if (
+      prev &&
+      !prev.secondary &&
+      Math.abs(prev.primary.startTime - entry.startTime) <= 30 &&
+      !isInstrumentalMarker(prev.primary.text) &&
+      !isInstrumentalMarker(entry.text)
+    ) {
+      prev.secondary = entry;
+    } else {
+      grouped.push({ primary: entry });
+    }
+  }
 
   const computedDuration = Math.max(
     durationMs,
-    syncedEntries[syncedEntries.length - 1].startTime + 4000
+    grouped[grouped.length - 1].primary.startTime + 4000
   );
 
-  const lines: LyricLine[] = syncedEntries.map((entry, idx) => {
-    const id = `${trackId}-l-${idx}`;
-    const nextStart = syncedEntries[idx + 1]?.startTime ?? computedDuration;
-    const endTime = Math.max(entry.startTime + 300, nextStart);
+  let hasTranslations = false;
 
-    let words: LyricWord[];
-    if (entry.explicitWords && entry.explicitWords.length > 0) {
-      words = entry.explicitWords.map((ew, wIdx) => {
-        const nextWordStart =
-          entry.explicitWords![wIdx + 1]?.startTime ?? endTime;
-        return {
-          id: `${id}-w-${wIdx}`,
-          text: ew.text,
-          startTime: ew.startTime,
-          endTime: Math.max(ew.startTime + 50, nextWordStart),
-          isEstimated: false,
-          emphasis: computeWordEmphasis(ew.text),
-        };
-      });
-    } else {
-      words = buildEstimatedWords(id, entry.text, entry.startTime, endTime);
+  const lines: LyricLine[] = grouped.map((group, idx) => {
+    const id = `${trackId}-l-${idx}`;
+    const entry = group.primary;
+    const nextStart = grouped[idx + 1]?.primary.startTime ?? computedDuration;
+    const maxSungSpan = Math.min(nextStart, entry.startTime + 8000);
+    const endTime = Math.max(
+      entry.startTime + 250,
+      nextStart - entry.startTime > 9500 ? maxSungSpan : nextStart
+    );
+
+    const words =
+      entry.explicitWords && entry.explicitWords.length > 0
+        ? buildExplicitWords(id, entry.explicitWords, endTime)
+        : buildEstimatedWords(id, entry.text, entry.startTime, endTime);
+
+    let translation: LyricTranslation | undefined;
+    if (group.secondary) {
+      hasTranslations = true;
+      const sec = group.secondary;
+      const secWords =
+        sec.explicitWords && sec.explicitWords.length > 0
+          ? buildExplicitWords(`${id}-tr`, sec.explicitWords, endTime)
+          : buildEstimatedWords(`${id}-tr`, sec.text, entry.startTime, endTime);
+      translation = {
+        text: sec.text,
+        words: secWords,
+        timingPrecision:
+          sec.explicitWords && sec.explicitWords.length > 0 ? "word" : "estimated",
+      };
+    } else if (entry.inlineTranslation) {
+      hasTranslations = true;
+      translation = {
+        text: entry.inlineTranslation,
+        words: buildEstimatedWords(
+          `${id}-tr`,
+          entry.inlineTranslation,
+          entry.startTime,
+          endTime
+        ),
+        timingPrecision: "estimated",
+      };
     }
 
     return {
@@ -228,7 +270,9 @@ export function parseLrc(
       startTime: entry.startTime,
       endTime,
       text: entry.text,
+      isInstrumental: isInstrumentalMarker(entry.text),
       words,
+      translation,
     };
   });
 
@@ -239,6 +283,7 @@ export function parseLrc(
     lines,
     duration: computedDuration,
     timingPrecision,
+    hasTranslations,
     provider,
   };
 }

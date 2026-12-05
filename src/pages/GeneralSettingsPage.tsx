@@ -1,7 +1,11 @@
 import React from "react";
 import { useSettingsStore } from "@/stores/settingsStore";
 import { usePlayerStore } from "@/stores/playerStore";
-import type { MusicProviderMode } from "@/types";
+import type {
+  InstrumentalBehavior,
+  LanguageDisplayMode,
+  MusicProviderMode,
+} from "@/types";
 
 export const GeneralSettingsPage: React.FC = () => {
   const general = useSettingsStore((s) => s.general);
@@ -157,6 +161,117 @@ export const GeneralSettingsPage: React.FC = () => {
                 }`}
               />
             </button>
+          </div>
+
+          <div className="p-5 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <p className="text-sm font-medium text-zinc-100">
+                  Bilingual &amp; Translation Display
+                </p>
+                <p className="text-xs text-zinc-400 mt-0.5">
+                  Show original script, translated lyrics, or both synchronized simultaneously.
+                </p>
+              </div>
+              <select
+                value={general.languageMode}
+                onChange={(e) =>
+                  setGeneral({
+                    languageMode: e.target.value as LanguageDisplayMode,
+                  })
+                }
+                className="rounded-lg bg-zinc-900 border border-white/10 px-3 py-1.5 text-xs text-zinc-200 outline-none"
+              >
+                <option value="bilingual">Bilingual (Both)</option>
+                <option value="original">Original Only</option>
+                <option value="translation">Translation Only</option>
+              </select>
+            </div>
+
+            <div className="pt-3 border-t border-white/[0.06] space-y-3">
+              <div className="flex items-center justify-between gap-4">
+                <div>
+                  <p className="text-sm font-medium text-zinc-100">
+                    Instrumental Section Detection
+                  </p>
+                  <p className="text-xs text-zinc-400 mt-0.5">
+                    Detect instrumental intros, breaks, and outros so stale lyrics don&apos;t linger.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={general.instrumental.enabled}
+                  onClick={() =>
+                    setGeneral({
+                      instrumental: {
+                        ...general.instrumental,
+                        enabled: !general.instrumental.enabled,
+                      },
+                    })
+                  }
+                  className={`w-10 h-5.5 rounded-full transition-colors p-0.5 cursor-pointer shrink-0 ${
+                    general.instrumental.enabled ? "bg-amber-400" : "bg-white/10"
+                  }`}
+                >
+                  <div
+                    className={`w-4.5 h-4.5 rounded-full bg-zinc-950 transition-transform ${
+                      general.instrumental.enabled
+                        ? "translate-x-4.5"
+                        : "translate-x-0"
+                    }`}
+                  />
+                </button>
+              </div>
+
+              {general.instrumental.enabled && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                  <div className="space-y-1">
+                    <span className="text-zinc-400">During Instrumentals</span>
+                    <select
+                      value={general.instrumental.behavior}
+                      onChange={(e) =>
+                        setGeneral({
+                          instrumental: {
+                            ...general.instrumental,
+                            behavior: e.target.value as InstrumentalBehavior,
+                          },
+                        })
+                      }
+                      className="w-full rounded-lg bg-zinc-900 border border-white/10 px-3 py-1.5 text-xs text-zinc-200 outline-none"
+                    >
+                      <option value="indicator">Show Instrumental Indicator</option>
+                      <option value="hide">Hide Lyrics</option>
+                      <option value="dim">Dim Previous Line</option>
+                    </select>
+                  </div>
+                  <div className="space-y-1">
+                    <div className="flex justify-between text-zinc-400">
+                      <span>Break Threshold</span>
+                      <span className="font-mono-time text-zinc-200">
+                        {(general.instrumental.gapThresholdMs / 1000).toFixed(1)}s
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      min={3500}
+                      max={10000}
+                      step={500}
+                      value={general.instrumental.gapThresholdMs}
+                      onChange={(e) =>
+                        setGeneral({
+                          instrumental: {
+                            ...general.instrumental,
+                            gapThresholdMs: Number(e.target.value),
+                          },
+                        })
+                      }
+                      className="cadennce-slider w-full cursor-pointer mt-2"
+                    />
+                  </div>
+                </div>
+              )}
+            </div>
           </div>
 
           <div className="p-5 text-xs">

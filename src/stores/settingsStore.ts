@@ -74,6 +74,12 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
     launchOnStartup: false,
     minimizeToTray: true,
     preferredLyricsProvider: "lrclib",
+    languageMode: "bilingual",
+    instrumental: {
+      enabled: true,
+      gapThresholdMs: 5500,
+      behavior: "indicator",
+    },
   },
   setTheme: (themeId) => set({ themeId }),
   setImmersiveComposition: (immersiveComposition) =>

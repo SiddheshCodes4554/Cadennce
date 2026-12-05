@@ -61,6 +61,8 @@ export interface ShortcutConfig {
 
 export type PlaybackStatus = "playing" | "paused" | "stopped";
 export type TimingPrecision = "word" | "line" | "estimated" | "unsynchronized";
+export type LanguageDisplayMode = "original" | "translation" | "bilingual";
+export type InstrumentalBehavior = "hide" | "dim" | "indicator";
 export type MusicProviderMode = "windows" | "simulator";
 export type ConnectionStatus = "connected" | "no-session" | "unavailable";
 export type LyricsStatus =
@@ -95,12 +97,22 @@ export interface LyricWord {
   emphasis?: number;
 }
 
+export interface LyricTranslation {
+  text: string;
+  language?: string;
+  words: LyricWord[];
+  timingPrecision: TimingPrecision;
+}
+
 export interface LyricLine {
   id: string;
   startTime: number; // ms
   endTime: number; // ms
   text: string;
+  language?: string;
+  isInstrumental?: boolean;
   words: LyricWord[];
+  translation?: LyricTranslation;
 }
 
 export interface LyricsTimeline {
@@ -108,6 +120,9 @@ export interface LyricsTimeline {
   lines: LyricLine[];
   duration: number; // ms
   timingPrecision: TimingPrecision;
+  primaryLanguage?: string;
+  translationLanguage?: string;
+  hasTranslations?: boolean;
   provider: string;
 }
 
@@ -175,8 +190,16 @@ export interface OverlayConfig {
   showControls: boolean;
 }
 
+export interface InstrumentalSettings {
+  enabled: boolean;
+  gapThresholdMs: number;
+  behavior: InstrumentalBehavior;
+}
+
 export interface GeneralSettings {
   launchOnStartup: boolean;
   minimizeToTray: boolean;
   preferredLyricsProvider: string;
+  languageMode: LanguageDisplayMode;
+  instrumental: InstrumentalSettings;
 }

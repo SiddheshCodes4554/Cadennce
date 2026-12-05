@@ -31,7 +31,7 @@ export const Orbit: React.FC<LyricRendererProps> = ({
           return (
             <span
               key={word.id}
-              className={`${fontClass} inline-block will-change-transform transition-all duration-300`}
+              className={`${fontClass} inline-block will-change-transform transition-all duration-150`}
               style={{
                 fontSize: `${config.fontSizePx * (isActive ? 1.08 : 0.9)}px`,
                 fontWeight: config.fontWeight,

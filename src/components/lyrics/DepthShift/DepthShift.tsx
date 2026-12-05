@@ -55,7 +55,7 @@ export const DepthShift: React.FC<LyricRendererProps> = ({
           return (
             <span
               key={word.id}
-              className={`${fontClass} inline-block will-change-transform transition-all duration-300`}
+              className={`${fontClass} inline-block will-change-transform transition-all duration-100`}
               style={{
                 fontSize: `${config.fontSizePx}px`,
                 fontWeight: config.fontWeight,

@@ -28,9 +28,22 @@ const VELVET_ORBIT_LRC = `
 [00:24.50] <00:24.70> Suspended <00:26.35> in <00:26.85> the <00:27.35> velvet <00:28.55> afterglow
 `;
 
+const DIL_SE_BILINGUAL_LRC = `
+[ti:Raat Ke Musafir (Bilingual Sample)]
+[ar:Aarav & Elena]
+[00:00.00] [Instrumental]
+[00:04.00] <00:04.00> रात <00:04.70> की <00:05.10> ख़ामोशी <00:06.20> में <00:06.70> गूँजती <00:07.80> है <00:08.20> धुन
+[00:04.00] <00:04.00> In <00:04.40> the <00:04.80> silence <00:05.80> of <00:06.20> the <00:06.60> night <00:07.30> a <00:07.60> melody <00:08.40> echoes
+[00:09.20] <00:09.20> हर <00:09.80> लफ़्ज़ <00:10.70> में <00:11.20> छुपा <00:12.00> है <00:12.50> एक <00:13.10> नया <00:13.80> सफ़र
+[00:09.20] <00:09.20> Hidden <00:10.00> in <00:10.40> every <00:11.20> word <00:12.00> is <00:12.50> a <00:12.90> brand <00:13.50> new <00:14.10> journey
+[00:15.00] [Instrumental]
+[00:21.00] <00:21.00> चाँदनी <00:22.10> के <00:22.60> साये <00:23.40> में <00:24.00> चमकते <00:25.10> हैं <00:25.60> हम
+[00:21.00] <00:21.00> Beneath <00:22.00> the <00:22.50> moonlight <00:23.60> shadows <00:24.60> we <00:25.20> shine
+`;
+
 /**
  * Development-only sample tracks parsed through the real Enhanced LRC parser.
- * Clearly isolated from production music providers (Windows GSMTC in Milestone 4).
+ * Clearly isolated from production music providers (Windows GSMTC).
  */
 export const SAMPLE_TRACKS: SampleTrackEntry[] = [
   {
@@ -73,6 +86,27 @@ export const SAMPLE_TRACKS: SampleTrackEntry[] = [
       trackId: "sample-velvet-orbit",
       durationMs: 30000,
       provider: "Enhanced LRC (Dev Sample)",
+    }),
+  },
+  {
+    track: {
+      id: "sample-bilingual-hindi",
+      title: "Raat Ke Musafir",
+      artist: "Aarav & Elena",
+      album: "Monsoon Echoes (Bilingual)",
+      year: "2026",
+      durationMs: 28000,
+      artworkGradient:
+        "linear-gradient(135deg, #fb7185 0%, #a855f7 52%, #0f172a 100%)",
+      accentColor: "#fb7185",
+      secondaryColor: "#a855f7",
+      sourceLabel: "Dev Simulator",
+      isSampleData: true,
+    },
+    lyrics: parseLrc(DIL_SE_BILINGUAL_LRC, {
+      trackId: "sample-bilingual-hindi",
+      durationMs: 28000,
+      provider: "Bilingual Enhanced LRC (Dev Sample)",
     }),
   },
 ];
