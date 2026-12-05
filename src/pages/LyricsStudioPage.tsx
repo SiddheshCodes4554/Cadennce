@@ -58,7 +58,7 @@ export const LyricsStudioPage: React.FC = () => {
             ))}
           </div>
 
-          <span className="hidden md:inline-block px-2.5 py-1 rounded-full text-[10px] font-mono-time uppercase tracking-wider bg-white/[0.04] text-zinc-400 border border-white/[0.06]">
+          <span className="hidden md:inline-block px-2.5 py-1 rounded-full text-[10px] font-mono-time uppercase tracking-wider bg-[var(--cad-pill)] text-[var(--cad-muted)] border border-[var(--cad-border)]">
             {lyrics ? `${lyrics.timingPrecision} sync` : "no lyrics"}
           </span>
         </div>
@@ -72,8 +72,8 @@ export const LyricsStudioPage: React.FC = () => {
             }}
             className={`px-3.5 py-1.5 rounded-full text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer ${
               showTimeline
-                ? "bg-white text-zinc-950"
-                : "glass-pill text-zinc-300 hover:text-white"
+                ? "bg-[var(--cad-text)] text-[var(--cad-ink)]"
+                : "glass-pill text-[var(--cad-text)]"
             }`}
           >
             <ListMusic className="w-3.5 h-3.5" />
@@ -88,8 +88,8 @@ export const LyricsStudioPage: React.FC = () => {
             }}
             className={`px-3.5 py-1.5 rounded-full text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer ${
               showCustomizer
-                ? "bg-amber-400 text-zinc-950 font-semibold"
-                : "glass-pill text-zinc-300 hover:text-white"
+                ? "bg-[var(--cad-accent)] text-[var(--cad-ink)] font-semibold"
+                : "glass-pill text-[var(--cad-text)]"
             }`}
           >
             <SlidersHorizontal className="w-3.5 h-3.5" />
@@ -185,14 +185,16 @@ export const LyricsStudioPage: React.FC = () => {
                 type="button"
                 onClick={() => setStyle(style.id as LyricStyleId)}
                 className={`relative shrink-0 px-3 py-1.5 rounded-full text-[11px] font-medium transition-colors cursor-pointer ${
-                  active ? "text-zinc-950 font-semibold" : "text-zinc-400 hover:text-zinc-100"
+                  active
+                    ? "text-[var(--cad-ink)] font-semibold"
+                    : "text-[var(--cad-muted)] hover:text-[var(--cad-text)]"
                 }`}
               >
                 {active && (
                   <motion.span
                     layoutId="studio-style-pill"
                     transition={{ type: "spring", stiffness: 420, damping: 32 }}
-                    className="absolute inset-0 rounded-full bg-white"
+                    className="absolute inset-0 rounded-full bg-[var(--cad-text)]"
                   />
                 )}
                 <span className="relative z-10">{style.name}</span>

@@ -4,6 +4,7 @@ import { DevelopmentSampleProvider } from "@/services/music/sampleProvider";
 import { WindowsGsmtcProvider } from "@/services/music/windowsProvider";
 import type { PlaybackSnapshot, Unsubscribe } from "@/services/music/provider";
 import { fetchLyricsForTrack } from "@/services/lyrics/lrclibProvider";
+import { useLibraryStore } from "@/stores/libraryStore";
 import type {
   ConnectionStatus,
   LyricsStatus,
@@ -99,6 +100,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
 
     if (prev.providerMode === "simulator") {
       const entry = sampleProvider.getCurrentEntry();
+      useLibraryStore.getState().recordPlayed(entry.track);
       set({
         connectionStatus: snap.connectionStatus,
         connectionReason: snap.connectionReason,
@@ -150,6 +152,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
     });
 
     if (trackChanged) {
+      useLibraryStore.getState().recordPlayed(incomingTrack);
       const token = ++lyricsRequestToken;
       set({ lyricsStatus: "loading", lyricsError: undefined, lyrics: null });
       void fetchLyricsForTrack(incomingTrack).then((res) => {

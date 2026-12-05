@@ -1,5 +1,11 @@
 import { create } from "zustand";
 import {
+  applyThemeTokens,
+  loadPersistedAccent,
+  loadPersistedThemeId,
+} from "@/themes/applyTheme";
+import { THEME_PRESETS } from "@/themes/presets";
+import {
   fetchOverlayConfig,
   pushOverlayConfig,
 } from "@/services/overlay/overlayBridge";
@@ -16,10 +22,10 @@ export const DEFAULT_ANIMATION_CONFIG: AnimationConfig = {
   fontFamily: "sans",
   fontSizePx: 40,
   fontWeight: 700,
-  primaryColor: "#fafafa",
-  inactiveColor: "rgba(255, 255, 255, 0.34)",
-  glowColor: "#f59e0b",
-  backgroundOpacity: 0.14,
+  primaryColor: "#eae5d9",
+  inactiveColor: "rgba(165, 161, 154, 0.45)",
+  glowColor: "#b7a58a",
+  backgroundOpacity: 0.12,
   environment: "album-ambient",
   blurAmount: 12,
   wordSpacing: 0.32,
@@ -33,11 +39,13 @@ export const DEFAULT_ANIMATION_CONFIG: AnimationConfig = {
 
 interface SettingsState {
   themeId: string;
+  customAccent: string | null;
   immersiveComposition: ImmersiveComposition;
   animationConfig: AnimationConfig;
   overlay: OverlayConfig;
   general: GeneralSettings;
   setTheme: (themeId: string) => void;
+  setCustomAccent: (accent: string | null) => void;
   setImmersiveComposition: (comp: ImmersiveComposition) => void;
   setStyle: (style: LyricStyleId) => void;
   updateAnimationConfig: (patch: Partial<AnimationConfig>) => void;
@@ -48,8 +56,14 @@ interface SettingsState {
   setGeneral: (patch: Partial<GeneralSettings>) => void;
 }
 
-export const useSettingsStore = create<SettingsState>((set, get) => ({
-  themeId: "obsidian-amber",
+export const useSettingsStore = create<SettingsState>((set, get) => {
+  const initialThemeId = loadPersistedThemeId();
+  const initialAccent = loadPersistedAccent();
+  applyThemeTokens(initialThemeId, initialAccent);
+
+  return {
+  themeId: initialThemeId,
+  customAccent: initialAccent,
   immersiveComposition: "split",
   animationConfig: DEFAULT_ANIMATION_CONFIG,
   overlay: {
@@ -81,7 +95,34 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
       behavior: "indicator",
     },
   },
-  setTheme: (themeId) => set({ themeId }),
+  setTheme: (themeId) => {
+    const preset = THEME_PRESETS.find((t) => t.id === themeId);
+    applyThemeTokens(themeId, null);
+    set((s) => ({
+      themeId,
+      customAccent: null,
+      animationConfig: preset
+        ? {
+            ...s.animationConfig,
+            primaryColor: preset.text,
+            glowColor: preset.accent,
+            inactiveColor:
+              preset.mode === "light"
+                ? "rgba(36, 34, 31, 0.42)"
+                : "rgba(165, 161, 154, 0.45)",
+          }
+        : s.animationConfig,
+    }));
+  },
+  setCustomAccent: (accent) => {
+    applyThemeTokens(get().themeId, accent);
+    set((s) => ({
+      customAccent: accent,
+      animationConfig: accent
+        ? { ...s.animationConfig, glowColor: accent }
+        : s.animationConfig,
+    }));
+  },
   setImmersiveComposition: (immersiveComposition) =>
     set({ immersiveComposition }),
   setStyle: (style) =>
@@ -107,4 +148,5 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
   },
   setGeneral: (patch) =>
     set((s) => ({ general: { ...s.general, ...patch } })),
-}));
+  };
+});

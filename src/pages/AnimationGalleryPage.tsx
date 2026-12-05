@@ -31,14 +31,17 @@ export const AnimationGalleryPage: React.FC = () => {
       <div className="max-w-6xl mx-auto space-y-8">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-display font-bold tracking-tight text-white">
+            <p className="text-[11px] font-mono-time uppercase tracking-[0.18em] text-[var(--cad-muted)]">
+              Motion Editions
+            </p>
+            <h1 className="text-3xl font-editorial tracking-tight text-[var(--cad-text)] mt-1">
               Animation Gallery
             </h1>
-            <p className="text-sm text-zinc-400 mt-1">
+            <p className="text-sm text-[var(--cad-muted)] mt-1">
               Twelve word-level typographic compositions powered by Cadennce&apos;s shared timeline.
             </p>
           </div>
-          <span className="px-3 py-1 rounded-full text-[11px] font-mono-time glass-pill text-zinc-300">
+          <span className="px-3 py-1 rounded-full text-[11px] font-mono-time glass-pill text-[var(--cad-muted)]">
             Timing: {lyrics?.timingPrecision ?? "none"}
           </span>
         </div>

@@ -20,22 +20,21 @@ async function withTauriWindow(
 
 export const TitleBar: React.FC = () => {
   const isSampleData = usePlayerStore((s) => s.track.isSampleData);
+  const sourceLabel = usePlayerStore((s) => s.track.sourceLabel);
 
   return (
     <header
       data-tauri-drag-region
-      className="h-10 shrink-0 flex items-center justify-between px-4 border-b border-white/[0.05] bg-[#07070a]/70 backdrop-blur-xl select-none z-30"
+      className="h-10 shrink-0 flex items-center justify-between px-4 border-b border-[var(--cad-border)] bg-[var(--cad-ink)]/85 backdrop-blur-xl select-none z-30"
     >
       <div className="flex items-center gap-2.5 pointer-events-none">
-        <CadennceLogo size={20} />
-        <span className="font-display font-semibold text-[13px] tracking-tight text-zinc-200">
+        <CadennceLogo size={18} />
+        <span className="font-editorial text-[17px] tracking-tight text-[var(--cad-text)] leading-none">
           Cadennce
         </span>
-        {isSampleData && (
-          <span className="ml-1 px-2 py-[1px] rounded-full text-[10px] font-medium text-amber-300/80 bg-amber-500/10 border border-amber-400/15">
-            Sample Mode
-          </span>
-        )}
+        <span className="text-[10px] font-mono-time uppercase tracking-[0.14em] text-[var(--cad-muted)] ml-1">
+          · {isSampleData ? "Sample Studio" : sourceLabel}
+        </span>
       </div>
 
       <div className="flex items-center gap-0.5" data-tauri-no-drag>
@@ -43,7 +42,7 @@ export const TitleBar: React.FC = () => {
           type="button"
           aria-label="Minimize window"
           onClick={() => withTauriWindow((w) => w.minimize())}
-          className="w-8 h-7 rounded-md flex items-center justify-center text-zinc-500 hover:text-zinc-100 hover:bg-white/[0.06] transition-colors cursor-pointer"
+          className="w-8 h-7 rounded-md flex items-center justify-center text-[var(--cad-muted)] hover:text-[var(--cad-text)] hover:bg-[var(--cad-pill)] transition-colors cursor-pointer"
         >
           <Minus className="w-3.5 h-3.5" />
         </button>
@@ -51,7 +50,7 @@ export const TitleBar: React.FC = () => {
           type="button"
           aria-label="Maximize window"
           onClick={() => withTauriWindow((w) => w.toggleMaximize())}
-          className="w-8 h-7 rounded-md flex items-center justify-center text-zinc-500 hover:text-zinc-100 hover:bg-white/[0.06] transition-colors cursor-pointer"
+          className="w-8 h-7 rounded-md flex items-center justify-center text-[var(--cad-muted)] hover:text-[var(--cad-text)] hover:bg-[var(--cad-pill)] transition-colors cursor-pointer"
         >
           <Square className="w-2.5 h-2.5" />
         </button>
@@ -59,7 +58,7 @@ export const TitleBar: React.FC = () => {
           type="button"
           aria-label="Close window"
           onClick={() => withTauriWindow((w) => w.close())}
-          className="w-8 h-7 rounded-md flex items-center justify-center text-zinc-500 hover:text-rose-200 hover:bg-rose-500/20 transition-colors cursor-pointer"
+          className="w-8 h-7 rounded-md flex items-center justify-center text-[var(--cad-muted)] hover:text-rose-500 hover:bg-rose-500/15 transition-colors cursor-pointer"
         >
           <X className="w-3.5 h-3.5" />
         </button>

@@ -75,9 +75,9 @@ export const LyricStage: React.FC<LyricStageProps> = ({
     if (instrumentalSettings.behavior === "indicator") {
       return (
         <div className="flex flex-col items-center justify-center gap-2 py-8 select-none">
-          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/[0.05] border border-white/[0.08] text-xs tracking-widest uppercase text-zinc-400">
+          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[var(--cad-pill)] border border-[var(--cad-border)] text-xs tracking-widest uppercase text-[var(--cad-muted)]">
             <span
-              className={`w-1.5 h-1.5 rounded-full bg-amber-400 ${
+              className={`w-1.5 h-1.5 rounded-full bg-[var(--cad-accent)] ${
                 isPlaying ? "animate-pulse" : ""
               }`}
             />
@@ -167,8 +167,8 @@ export const LyricStage: React.FC<LyricStageProps> = ({
                 key={w.id}
                 className="text-sm sm:text-base transition-colors duration-100"
                 style={{
-                  color:
-                    p > 0 ? "rgba(255,255,255,0.88)" : "rgba(255,255,255,0.42)",
+                  color: p > 0 ? "var(--cad-text)" : "var(--cad-muted)",
+                  opacity: p > 0 ? 0.92 : 0.55,
                 }}
               >
                 {w.text}

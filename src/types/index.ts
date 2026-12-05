@@ -165,8 +165,13 @@ export interface AnimationConfig {
 export interface ThemePreset {
   id: string;
   name: string;
+  mode: "dark" | "light";
   description: string;
+  ink: string;
   surface: string;
+  elevated: string;
+  text: string;
+  muted: string;
   accent: string;
   secondary: string;
 }

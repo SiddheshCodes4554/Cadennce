@@ -54,10 +54,13 @@ export const OverlaySettingsPage: React.FC = () => {
       <div className="max-w-6xl mx-auto space-y-8">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-display font-bold tracking-tight text-white">
+            <p className="text-[11px] font-mono-time uppercase tracking-[0.18em] text-[var(--cad-muted)]">
+              Windows Desktop
+            </p>
+            <h1 className="text-3xl font-editorial tracking-tight text-[var(--cad-text)] mt-1">
               Desktop Overlay
             </h1>
-            <p className="text-sm text-zinc-400 mt-1">
+            <p className="text-sm text-[var(--cad-muted)] mt-1">
               Transparent, always-on-top Windows lyrics window with click-through and global shortcuts.
             </p>
           </div>
@@ -66,8 +69,8 @@ export const OverlaySettingsPage: React.FC = () => {
             onClick={() => setOverlay({ enabled: !overlay.enabled })}
             className={`px-4 py-2 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
               overlay.enabled
-                ? "bg-amber-400 text-zinc-950"
-                : "glass-pill text-zinc-200 hover:text-white"
+                ? "bg-[var(--cad-accent)] text-[var(--cad-ink)]"
+                : "glass-pill text-[var(--cad-text)]"
             }`}
           >
             {overlay.enabled ? "Overlay Active" : "Launch Overlay"}

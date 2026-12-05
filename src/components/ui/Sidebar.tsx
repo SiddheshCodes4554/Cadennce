@@ -21,7 +21,7 @@ interface NavItem {
 }
 
 const PRIMARY_NAV: NavItem[] = [
-  { id: "home", label: "Now Playing", icon: Disc3 },
+  { id: "home", label: "Listening", icon: Disc3 },
   { id: "studio", label: "Lyrics Studio", icon: Sparkles },
   { id: "gallery", label: "Animation Gallery", icon: LayoutGrid },
   { id: "immersive", label: "Immersive Mode", icon: Maximize2 },
@@ -49,22 +49,25 @@ export const Sidebar: React.FC = () => {
         type="button"
         onClick={() => setRoute(item.id)}
         title={collapsed ? item.label : undefined}
+        aria-current={isActive ? "page" : undefined}
         className={`group relative w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-[13px] font-medium transition-colors cursor-pointer ${
           isActive
-            ? "text-white"
-            : "text-zinc-500 hover:text-zinc-200 hover:bg-white/[0.035]"
+            ? "text-[var(--cad-text)]"
+            : "text-[var(--cad-muted)] hover:text-[var(--cad-text)] hover:bg-[var(--cad-pill)]"
         } ${collapsed ? "justify-center px-0" : ""}`}
       >
         {isActive && (
           <motion.div
             layoutId="cadennce-nav-pill"
             transition={{ type: "spring", stiffness: 420, damping: 34 }}
-            className="absolute inset-0 rounded-xl bg-white/[0.08] border border-white/[0.08]"
+            className="absolute inset-0 rounded-xl bg-[var(--cad-pill-hover)] border border-[var(--cad-border)]"
           />
         )}
         <Icon
           className={`relative z-10 w-[17px] h-[17px] shrink-0 transition-colors ${
-            isActive ? "text-amber-400" : "text-zinc-500 group-hover:text-zinc-200"
+            isActive
+              ? "text-[var(--cad-accent)]"
+              : "text-[var(--cad-muted)] group-hover:text-[var(--cad-text)]"
           }`}
         />
         {!collapsed && (
@@ -76,22 +79,23 @@ export const Sidebar: React.FC = () => {
 
   return (
     <aside
-      className={`shrink-0 flex flex-col justify-between border-r border-white/[0.05] bg-[#08080c]/60 backdrop-blur-2xl transition-all duration-300 z-20 ${
-        collapsed ? "w-[64px]" : "w-[208px]"
+      aria-label="Primary navigation"
+      className={`shrink-0 flex flex-col justify-between border-r border-[var(--cad-border)] bg-[var(--cad-surface)]/65 backdrop-blur-2xl transition-all duration-300 z-20 ${
+        collapsed ? "w-[64px]" : "w-[210px]"
       }`}
     >
       <div className="p-2.5 space-y-5 overflow-y-auto pt-4">
         <div className="space-y-1">{PRIMARY_NAV.map(renderItem)}</div>
-        <div className="mx-2 border-t border-white/[0.06]" />
+        <div className="mx-2 border-t border-[var(--cad-border)]" />
         <div className="space-y-1">{SECONDARY_NAV.map(renderItem)}</div>
       </div>
 
-      <div className="p-2.5 border-t border-white/[0.05]">
+      <div className="p-2.5 border-t border-[var(--cad-border)] mb-[76px]">
         <button
           type="button"
           onClick={toggleSidebar}
           aria-label={collapsed ? "Expand navigation" : "Collapse navigation"}
-          className="w-full flex items-center justify-center gap-2 py-2 rounded-xl text-xs text-zinc-500 hover:text-zinc-200 hover:bg-white/[0.04] transition-colors cursor-pointer"
+          className="w-full flex items-center justify-center gap-2 py-2 rounded-xl text-xs text-[var(--cad-muted)] hover:text-[var(--cad-text)] hover:bg-[var(--cad-pill)] transition-colors cursor-pointer"
         >
           {collapsed ? (
             <ChevronRight className="w-4 h-4" />

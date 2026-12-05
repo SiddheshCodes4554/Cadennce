@@ -23,11 +23,14 @@ export const GeneralSettingsPage: React.FC = () => {
     <div className="h-full overflow-y-auto px-8 lg:px-12 pt-8 pb-32">
       <div className="max-w-3xl mx-auto space-y-8">
         <div>
-          <h1 className="text-2xl font-display font-bold tracking-tight text-white">
+          <p className="text-[11px] font-mono-time uppercase tracking-[0.18em] text-[var(--cad-muted)]">
+            System &amp; Providers
+          </p>
+          <h1 className="text-3xl font-editorial tracking-tight text-[var(--cad-text)] mt-1">
             Settings
           </h1>
-          <p className="text-sm text-zinc-400 mt-1">
-            Music provider selection, Windows GSMTC session preferences, and lyrics caching.
+          <p className="text-sm text-[var(--cad-muted)] mt-1">
+            Music provider selection, Windows GSMTC session preferences, bilingual display, and instrumental detection.
           </p>
         </div>
 

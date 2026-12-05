@@ -173,13 +173,13 @@ export const App: React.FC = () => {
   };
 
   return (
-    <div className="relative h-screen w-screen flex flex-col bg-[#07070a] text-zinc-100 overflow-hidden">
+    <div className="relative h-screen w-screen flex flex-col bg-[var(--cad-ink)] text-[var(--cad-text)] overflow-hidden transition-colors duration-300">
       <div
-        className="pointer-events-none fixed -top-40 right-0 w-[680px] h-[520px] rounded-full opacity-[0.14] blur-[150px] transition-all duration-1000"
+        className="pointer-events-none fixed -top-40 right-0 w-[640px] h-[500px] rounded-full opacity-[0.09] blur-[150px] transition-all duration-1000"
         style={{ background: track.accentColor }}
       />
       <div
-        className="pointer-events-none fixed -bottom-40 left-20 w-[540px] h-[420px] rounded-full opacity-[0.1] blur-[140px] transition-all duration-1000"
+        className="pointer-events-none fixed -bottom-40 left-20 w-[520px] h-[400px] rounded-full opacity-[0.07] blur-[140px] transition-all duration-1000"
         style={{ background: track.secondaryColor }}
       />
 
