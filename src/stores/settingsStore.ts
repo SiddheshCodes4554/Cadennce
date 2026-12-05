@@ -9,6 +9,7 @@ import {
   fetchOverlayConfig,
   pushOverlayConfig,
 } from "@/services/overlay/overlayBridge";
+import { resolveStyleId } from "@/components/lyrics/types";
 import type {
   AnimationConfig,
   GeneralSettings,
@@ -18,7 +19,7 @@ import type {
 } from "@/types";
 
 export const DEFAULT_ANIMATION_CONFIG: AnimationConfig = {
-  style: "word-explosion",
+  style: "cinema",
   fontFamily: "sans",
   fontSizePx: 40,
   fontWeight: 700,
@@ -126,7 +127,9 @@ export const useSettingsStore = create<SettingsState>((set, get) => {
   setImmersiveComposition: (immersiveComposition) =>
     set({ immersiveComposition }),
   setStyle: (style) =>
-    set((s) => ({ animationConfig: { ...s.animationConfig, style } })),
+    set((s) => ({
+      animationConfig: { ...s.animationConfig, style: resolveStyleId(style) },
+    })),
   updateAnimationConfig: (patch) =>
     set((s) => ({ animationConfig: { ...s.animationConfig, ...patch } })),
   resetAnimationConfig: () => set({ animationConfig: DEFAULT_ANIMATION_CONFIG }),

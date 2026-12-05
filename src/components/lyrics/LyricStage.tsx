@@ -6,17 +6,16 @@ import {
   type TimelineSnapshot,
 } from "@/engines/lyrics/timeline";
 import { useSettingsStore } from "@/stores/settingsStore";
-import { WordExplosion } from "@/components/lyrics/WordExplosion/WordExplosion";
-import { FloatingWords } from "@/components/lyrics/FloatingWords/FloatingWords";
-import { DepthShift } from "@/components/lyrics/DepthShift/DepthShift";
-import { VerticalCascade } from "@/components/lyrics/VerticalCascade/VerticalCascade";
-import { SplitComposition } from "@/components/lyrics/SplitComposition/SplitComposition";
-import { ParticleTrail } from "@/components/lyrics/ParticleTrail/ParticleTrail";
-import { FluidMotion } from "@/components/lyrics/FluidMotion/FluidMotion";
-import { Spotlight } from "@/components/lyrics/Spotlight/Spotlight";
+import { resolveStyleId } from "@/components/lyrics/types";
+import { Cinema } from "@/components/lyrics/Cinema/Cinema";
+import { KineticPoster } from "@/components/lyrics/KineticPoster/KineticPoster";
+import { InkBloom } from "@/components/lyrics/InkBloom/InkBloom";
+import { Afterimage } from "@/components/lyrics/Afterimage/Afterimage";
+import { Flow } from "@/components/lyrics/Flow/Flow";
+import { Cascade } from "@/components/lyrics/Cascade/Cascade";
 import { KaraokePro } from "@/components/lyrics/KaraokePro/KaraokePro";
-import { CinematicChoreography } from "@/components/lyrics/CinematicChoreography/CinematicChoreography";
-import { Orbit } from "@/components/lyrics/Orbit/Orbit";
+import { DepthShift } from "@/components/lyrics/DepthShift/DepthShift";
+import { Spotlight } from "@/components/lyrics/Spotlight/Spotlight";
 import { MinimalType } from "@/components/lyrics/MinimalType/MinimalType";
 
 interface LyricStageProps {
@@ -54,7 +53,7 @@ export const LyricStage: React.FC<LyricStageProps> = ({
 
   if (!lyrics || lyrics.lines.length === 0) {
     return (
-      <div className="text-center text-sm text-zinc-500 select-none">
+      <div className="text-center text-sm text-[var(--cad-muted)] select-none">
         No synchronized lyrics available for this track.
       </div>
     );
@@ -67,7 +66,6 @@ export const LyricStage: React.FC<LyricStageProps> = ({
     instrumentalSettings
   );
 
-  // Instrumental section handling
   if (rawSnapshot.instrumental.isInstrumental) {
     if (instrumentalSettings.behavior === "hide") {
       return null;
@@ -101,34 +99,32 @@ export const LyricStage: React.FC<LyricStageProps> = ({
     onSeekLine,
   };
 
+  const styleId = resolveStyleId(config.style);
+
   const renderStyle = () => {
-    switch (config.style) {
-      case "word-explosion":
-        return <WordExplosion {...props} />;
-      case "floating-words":
-        return <FloatingWords {...props} />;
-      case "depth-shift":
-        return <DepthShift {...props} />;
-      case "vertical-cascade":
-        return <VerticalCascade {...props} />;
-      case "split-composition":
-        return <SplitComposition {...props} />;
-      case "particle-trail":
-        return <ParticleTrail {...props} />;
-      case "fluid-motion":
-        return <FluidMotion {...props} />;
-      case "spotlight":
-        return <Spotlight {...props} />;
+    switch (styleId) {
+      case "cinema":
+        return <Cinema {...props} />;
+      case "kinetic-poster":
+        return <KineticPoster {...props} />;
+      case "ink-bloom":
+        return <InkBloom {...props} />;
+      case "afterimage":
+        return <Afterimage {...props} />;
+      case "flow":
+        return <Flow {...props} />;
+      case "cascade":
+        return <Cascade {...props} />;
       case "karaoke-pro":
         return <KaraokePro {...props} />;
-      case "cinematic-choreography":
-        return <CinematicChoreography {...props} />;
-      case "orbit":
-        return <Orbit {...props} />;
+      case "depth-shift":
+        return <DepthShift {...props} />;
+      case "spotlight":
+        return <Spotlight {...props} />;
       case "minimal-type":
         return <MinimalType {...props} />;
       default:
-        return <WordExplosion {...props} />;
+        return <Cinema {...props} />;
     }
   };
 

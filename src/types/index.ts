@@ -8,17 +8,15 @@ export type AppRoute =
   | "settings";
 
 export type LyricStyleId =
-  | "word-explosion"
-  | "floating-words"
-  | "depth-shift"
-  | "vertical-cascade"
-  | "split-composition"
-  | "particle-trail"
-  | "fluid-motion"
-  | "spotlight"
+  | "cinema"
+  | "kinetic-poster"
+  | "ink-bloom"
+  | "afterimage"
+  | "flow"
+  | "cascade"
   | "karaoke-pro"
-  | "cinematic-choreography"
-  | "orbit"
+  | "depth-shift"
+  | "spotlight"
   | "minimal-type";
 
 export type LyricFontFamily = "sans" | "editorial" | "mono";

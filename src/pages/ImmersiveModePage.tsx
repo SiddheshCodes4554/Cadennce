@@ -74,7 +74,7 @@ export const ImmersiveModePage: React.FC = () => {
 
   const activeStyleName =
     ANIMATION_STYLE_META.find((s) => s.id === animationConfig.style)?.name ??
-    "Word Explosion";
+    "Cinema";
 
   const isPlaying = status === "playing";
 
