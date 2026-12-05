@@ -48,7 +48,7 @@ mod win_impl {
         }
     }
 
-    async fn read_thumbnail_data_url(
+    fn read_thumbnail_data_url(
         session: &GlobalSystemMediaTransportControlsSession,
     ) -> Option<String> {
         let props = session.TryGetMediaPropertiesAsync().ok()?.get().ok()?;
@@ -92,7 +92,6 @@ mod win_impl {
             }
         }
 
-        // Prefer currently playing session
         if let Some(playing) = sessions.iter().find(|s| {
             s.GetPlaybackInfo()
                 .and_then(|i| i.PlaybackStatus())
@@ -102,7 +101,6 @@ mod win_impl {
             return Some(playing.clone());
         }
 
-        // Otherwise prefer paused session
         if let Some(paused) = sessions.iter().find(|s| {
             s.GetPlaybackInfo()
                 .and_then(|i| i.PlaybackStatus())
@@ -115,7 +113,7 @@ mod win_impl {
         Some(sessions[0].clone())
     }
 
-    pub async fn capture_snapshot(preferred_app: Option<&str>) -> MediaSessionSnapshot {
+    pub fn capture_snapshot(preferred_app: Option<&str>) -> MediaSessionSnapshot {
         let Ok(manager_op) = GlobalSystemMediaTransportControlsSessionManager::RequestAsync() else {
             return MediaSessionSnapshot::default();
         };
@@ -164,10 +162,7 @@ mod win_impl {
             };
         };
 
-        let app_id = active
-            .SourceAppUserModelId()
-            .ok()
-            .map(|s| s.to_string());
+        let app_id = active.SourceAppUserModelId().ok().map(|s| s.to_string());
         let source_app = app_id.as_deref().map(friendly_app_name);
 
         let (title, artist, album) = match active.TryGetMediaPropertiesAsync() {
@@ -212,7 +207,7 @@ mod win_impl {
             Err(_) => (0, 0),
         };
 
-        let artwork_data_url = read_thumbnail_data_url(&active).await;
+        let artwork_data_url = read_thumbnail_data_url(&active);
 
         MediaSessionSnapshot {
             connected: true,
@@ -230,7 +225,7 @@ mod win_impl {
         }
     }
 
-    pub async fn send_control(
+    pub fn send_control(
         preferred_app: Option<&str>,
         action: &str,
         position_ms: Option<u64>,
@@ -297,11 +292,11 @@ mod win_impl {
 mod win_impl {
     use super::*;
 
-    pub async fn capture_snapshot(_preferred_app: Option<&str>) -> MediaSessionSnapshot {
+    pub fn capture_snapshot(_preferred_app: Option<&str>) -> MediaSessionSnapshot {
         MediaSessionSnapshot::default()
     }
 
-    pub async fn send_control(
+    pub fn send_control(
         _preferred_app: Option<&str>,
         _action: &str,
         _position_ms: Option<u64>,
@@ -312,7 +307,9 @@ mod win_impl {
 
 pub async fn get_snapshot(state: &Arc<GsmtcState>) -> MediaSessionSnapshot {
     let pref = state.preferred_app_id.read().await.clone();
-    let snapshot = win_impl::capture_snapshot(pref.as_deref()).await;
+    let snapshot = tokio::task::spawn_blocking(move || win_impl::capture_snapshot(pref.as_deref()))
+        .await
+        .unwrap_or_default();
     *state.last_snapshot.write().await = snapshot.clone();
     snapshot
 }
@@ -323,7 +320,12 @@ pub async fn dispatch_control(
     position_ms: Option<u64>,
 ) -> Result<(), String> {
     let pref = state.preferred_app_id.read().await.clone();
-    win_impl::send_control(pref.as_deref(), action, position_ms).await
+    let action_owned = action.to_string();
+    tokio::task::spawn_blocking(move || {
+        win_impl::send_control(pref.as_deref(), &action_owned, position_ms)
+    })
+    .await
+    .map_err(|e| e.to_string())?
 }
 
 /// Spawns a lightweight background watcher that emits `cadennce://media-session-updated`
