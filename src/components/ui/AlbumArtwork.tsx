@@ -27,7 +27,6 @@ export const AlbumArtwork: React.FC<AlbumArtworkProps> = ({
 
   return (
     <div className={`relative inline-flex items-center ${className}`}>
-      {/* Subtle vinyl disc peeking out on large/hero */}
       {showVinyl && isLarge && (
         <div
           className={`absolute -right-10 top-1/2 -translate-y-1/2 rounded-full bg-zinc-950 border border-white/10 shadow-2xl transition-transform duration-700 ${
@@ -54,38 +53,43 @@ export const AlbumArtwork: React.FC<AlbumArtworkProps> = ({
         </div>
       )}
 
-      {/* Main Cover Sleeve */}
       <div
         className={`relative z-10 overflow-hidden border border-white/15 shadow-[0_28px_70px_rgba(0,0,0,0.65)] ${SIZE_CLASSES[size]}`}
         style={{ background: track.artworkGradient }}
       >
-        {/* Atmospheric light orbs inside cover art */}
-        <div
-          className="absolute -top-1/4 -left-1/4 w-3/4 h-3/4 rounded-full blur-2xl opacity-75 mix-blend-screen"
-          style={{ background: track.accentColor }}
-        />
-        <div
-          className="absolute -bottom-1/4 -right-1/4 w-3/4 h-3/4 rounded-full blur-2xl opacity-60 mix-blend-screen"
-          style={{ background: track.secondaryColor }}
-        />
-
-        {/* Subtle geometric cover motif for editorial character */}
-        {isLarge && (
-          <div className="absolute inset-0 flex flex-col justify-between p-6 bg-gradient-to-t from-black/55 via-transparent to-white/[0.06]">
-            <div className="flex items-center justify-between text-[10px] font-mono uppercase tracking-[0.2em] text-white/70">
-              <span>{track.year}</span>
-              <span>Cadennce</span>
-            </div>
-            <div>
-              <div className="w-8 h-[2px] bg-white/60 mb-2.5" />
-              <p className="font-editorial italic text-xl text-white/90 leading-tight">
-                {track.album}
-              </p>
-            </div>
-          </div>
+        {track.artworkDataUrl ? (
+          <img
+            src={track.artworkDataUrl}
+            alt={`${track.title} album artwork`}
+            className="w-full h-full object-cover"
+          />
+        ) : (
+          <>
+            <div
+              className="absolute -top-1/4 -left-1/4 w-3/4 h-3/4 rounded-full blur-2xl opacity-75 mix-blend-screen"
+              style={{ background: track.accentColor }}
+            />
+            <div
+              className="absolute -bottom-1/4 -right-1/4 w-3/4 h-3/4 rounded-full blur-2xl opacity-60 mix-blend-screen"
+              style={{ background: track.secondaryColor }}
+            />
+            {isLarge && (
+              <div className="absolute inset-0 flex flex-col justify-between p-6 bg-gradient-to-t from-black/55 via-transparent to-white/[0.06]">
+                <div className="flex items-center justify-between text-[10px] font-mono uppercase tracking-[0.2em] text-white/70">
+                  <span>{track.year || "LIVE"}</span>
+                  <span>Cadennce</span>
+                </div>
+                <div>
+                  <div className="w-8 h-[2px] bg-white/60 mb-2.5" />
+                  <p className="font-editorial italic text-xl text-white/90 leading-tight">
+                    {track.album || track.title}
+                  </p>
+                </div>
+              </div>
+            )}
+          </>
         )}
 
-        {/* Glass sheen */}
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-white/20 via-transparent to-black/30" />
       </div>
     </div>

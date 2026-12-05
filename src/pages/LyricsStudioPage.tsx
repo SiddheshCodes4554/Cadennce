@@ -26,7 +26,7 @@ export const LyricsStudioPage: React.FC = () => {
   const animationConfig = useSettingsStore((s) => s.animationConfig);
   const setStyle = useSettingsStore((s) => s.setStyle);
 
-  const activeLineIndex = getActiveLineIndex(lyrics.lines, positionMs);
+  const activeLineIndex = lyrics ? getActiveLineIndex(lyrics.lines, positionMs) : -1;
   const isPlaying = status === "playing";
 
   return (
@@ -59,7 +59,7 @@ export const LyricsStudioPage: React.FC = () => {
           </div>
 
           <span className="hidden md:inline-block px-2.5 py-1 rounded-full text-[10px] font-mono-time uppercase tracking-wider bg-white/[0.04] text-zinc-400 border border-white/[0.06]">
-            {lyrics.timingPrecision} sync
+            {lyrics ? `${lyrics.timingPrecision} sync` : "no lyrics"}
           </span>
         </div>
 
@@ -149,7 +149,7 @@ export const LyricsStudioPage: React.FC = () => {
               <p className="px-2 pb-1.5 text-[10px] font-semibold uppercase tracking-widest text-zinc-500">
                 Synced Lines
               </p>
-              {lyrics.lines.map((line, idx) => {
+              {lyrics?.lines.map((line, idx) => {
                 const active = idx === activeLineIndex;
                 return (
                   <button

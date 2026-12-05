@@ -11,6 +11,10 @@ export const HomePage: React.FC = () => {
   const track = usePlayerStore((s) => s.track);
   const status = usePlayerStore((s) => s.status);
   const lyrics = usePlayerStore((s) => s.lyrics);
+  const lyricsStatus = usePlayerStore((s) => s.lyricsStatus);
+  const lyricsError = usePlayerStore((s) => s.lyricsError);
+  const connectionStatus = usePlayerStore((s) => s.connectionStatus);
+  const connectionReason = usePlayerStore((s) => s.connectionReason);
   const positionMs = usePlayerStore((s) => s.positionMs);
   const seek = usePlayerStore((s) => s.seek);
   const animationConfig = useSettingsStore((s) => s.animationConfig);
@@ -80,17 +84,38 @@ export const HomePage: React.FC = () => {
 
         {/* Right: Floating Synchronized Lyrics Preview */}
         <div className="md:col-span-7 flex items-center justify-center py-4">
-          <LyricStage
-            lyrics={lyrics}
-            positionMs={positionMs}
-            isPlaying={status === "playing"}
-            config={{
-              ...animationConfig,
-              fontSizePx: Math.min(36, animationConfig.fontSizePx),
-              alignment: "left",
-            }}
-            onSeekLine={seek}
-          />
+          {connectionStatus !== "connected" ? (
+            <div className="text-center max-w-sm space-y-2">
+              <p className="text-sm font-medium text-zinc-200">
+                {connectionStatus === "unavailable"
+                  ? "Native Windows Runtime Required"
+                  : "Waiting for Music Playback"}
+              </p>
+              <p className="text-xs text-zinc-400 leading-relaxed">
+                {connectionReason}
+              </p>
+            </div>
+          ) : lyricsStatus === "loading" ? (
+            <p className="text-sm text-zinc-400 animate-pulse">
+              Searching LRCLIB for synchronized lyrics...
+            </p>
+          ) : lyricsStatus === "error" ? (
+            <p className="text-sm text-rose-300/90">
+              {lyricsError ?? "Unable to retrieve lyrics."}
+            </p>
+          ) : (
+            <LyricStage
+              lyrics={lyrics}
+              positionMs={positionMs}
+              isPlaying={status === "playing"}
+              config={{
+                ...animationConfig,
+                fontSizePx: Math.min(36, animationConfig.fontSizePx),
+                alignment: "left",
+              }}
+              onSeekLine={seek}
+            />
+          )}
         </div>
       </div>
     </div>

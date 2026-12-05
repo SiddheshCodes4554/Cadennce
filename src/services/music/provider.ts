@@ -1,18 +1,36 @@
-import type { PlaybackStatus, TrackMetadata } from "@/types";
+import type {
+  ConnectionStatus,
+  MusicSession,
+  PlaybackStatus,
+  SupportedControls,
+  TrackMetadata,
+} from "@/types";
 
-/**
- * Abstract music provider interface.
- * Milestone 1 uses the Development Playback Simulator.
- * Milestone 4 will implement Windows GSMTC via Tauri events/commands.
- */
+export interface PlaybackSnapshot {
+  connectionStatus: ConnectionStatus;
+  connectionReason?: string;
+  track: TrackMetadata | null;
+  status: PlaybackStatus;
+  positionMs: number;
+  durationMs: number;
+  controls: SupportedControls;
+  sessions: MusicSession[];
+}
+
+export type MusicEventCallback = (snapshot: PlaybackSnapshot) => void;
+export type Unsubscribe = () => void;
+
 export interface MusicProvider {
   readonly id: string;
   readonly name: string;
-  getCurrentTrack(): TrackMetadata | null;
-  getStatus(): PlaybackStatus;
-  play(): void;
-  pause(): void;
-  next(): void;
-  previous(): void;
-  seek(positionMs: number): void;
+  getSessions(): Promise<MusicSession[]>;
+  getCurrentTrack(): Promise<TrackMetadata | null>;
+  getPlaybackState(): Promise<PlaybackSnapshot>;
+  play(): Promise<void>;
+  pause(): Promise<void>;
+  next(): Promise<void>;
+  previous(): Promise<void>;
+  seek(positionMs: number): Promise<void>;
+  setPreferredApp?(appId: string | null): Promise<void>;
+  subscribe(callback: MusicEventCallback): Unsubscribe;
 }

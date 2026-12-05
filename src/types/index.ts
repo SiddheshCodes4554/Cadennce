@@ -40,6 +40,29 @@ export type OverlayPositionPreset =
 
 export type PlaybackStatus = "playing" | "paused" | "stopped";
 export type TimingPrecision = "word" | "line" | "estimated" | "unsynchronized";
+export type MusicProviderMode = "windows" | "simulator";
+export type ConnectionStatus = "connected" | "no-session" | "unavailable";
+export type LyricsStatus =
+  | "idle"
+  | "loading"
+  | "ready"
+  | "unavailable"
+  | "error";
+
+export interface SupportedControls {
+  play: boolean;
+  pause: boolean;
+  next: boolean;
+  previous: boolean;
+  seek: boolean;
+}
+
+export interface MusicSession {
+  appId: string;
+  displayName: string;
+  status: PlaybackStatus;
+  isActive: boolean;
+}
 
 export interface LyricWord {
   id: string;
@@ -74,10 +97,12 @@ export interface TrackMetadata {
   album: string;
   year: string;
   durationMs: number;
+  artworkDataUrl?: string;
   artworkGradient: string;
   accentColor: string;
   secondaryColor: string;
   sourceLabel: string;
+  appId?: string;
   isSampleData: boolean;
 }
 

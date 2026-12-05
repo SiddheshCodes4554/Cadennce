@@ -1,22 +1,107 @@
 import React from "react";
 import { useSettingsStore } from "@/stores/settingsStore";
+import { usePlayerStore } from "@/stores/playerStore";
+import type { MusicProviderMode } from "@/types";
 
 export const GeneralSettingsPage: React.FC = () => {
   const general = useSettingsStore((s) => s.general);
   const setGeneral = useSettingsStore((s) => s.setGeneral);
 
+  const providerMode = usePlayerStore((s) => s.providerMode);
+  const setProviderMode = usePlayerStore((s) => s.setProviderMode);
+  const connectionStatus = usePlayerStore((s) => s.connectionStatus);
+  const connectionReason = usePlayerStore((s) => s.connectionReason);
+  const sessions = usePlayerStore((s) => s.sessions);
+  const preferredAppId = usePlayerStore((s) => s.preferredAppId);
+  const setPreferredAppId = usePlayerStore((s) => s.setPreferredAppId);
+
   return (
-    <div className="h-full overflow-y-auto px-8 lg:px-12 pt-8 pb-28">
+    <div className="h-full overflow-y-auto px-8 lg:px-12 pt-8 pb-32">
       <div className="max-w-3xl mx-auto space-y-8">
         <div>
           <h1 className="text-2xl font-display font-bold tracking-tight text-white">
             Settings
           </h1>
           <p className="text-sm text-zinc-400 mt-1">
-            Desktop lifecycle, media session source, and lyrics provider configuration.
+            Music provider selection, Windows GSMTC session preferences, and lyrics caching.
           </p>
         </div>
 
+        {/* Music Provider Selection */}
+        <div className="glass-surface rounded-2xl p-5 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <p className="text-sm font-medium text-zinc-100">Music Source</p>
+              <p className="text-xs text-zinc-400 mt-0.5">
+                Switch between live Windows GSMTC media sessions and the built-in simulator.
+              </p>
+            </div>
+            <div className="flex items-center gap-1 p-1 rounded-full bg-white/[0.04] border border-white/[0.08]">
+              {(
+                [
+                  { id: "windows", label: "Windows Media" },
+                  { id: "simulator", label: "Dev Simulator" },
+                ] as { id: MusicProviderMode; label: string }[]
+              ).map((m) => (
+                <button
+                  key={m.id}
+                  type="button"
+                  onClick={() => setProviderMode(m.id)}
+                  className={`px-3 py-1 rounded-full text-xs font-medium transition-colors cursor-pointer ${
+                    providerMode === m.id
+                      ? "bg-white text-zinc-950 font-semibold"
+                      : "text-zinc-400 hover:text-white"
+                  }`}
+                >
+                  {m.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {providerMode === "windows" && (
+            <div className="pt-3 border-t border-white/[0.06] space-y-3 text-xs">
+              <div className="flex items-center justify-between">
+                <span className="text-zinc-400">Session Status</span>
+                <span
+                  className={`font-mono-time px-2 py-0.5 rounded-full text-[10px] uppercase ${
+                    connectionStatus === "connected"
+                      ? "bg-emerald-500/15 text-emerald-300"
+                      : connectionStatus === "no-session"
+                      ? "bg-amber-500/15 text-amber-300"
+                      : "bg-zinc-500/20 text-zinc-300"
+                  }`}
+                >
+                  {connectionStatus}
+                </span>
+              </div>
+              {connectionReason && (
+                <p className="text-zinc-400 leading-relaxed">{connectionReason}</p>
+              )}
+              {sessions.length > 0 && (
+                <div className="space-y-1.5">
+                  <span className="text-zinc-400">Preferred Music App</span>
+                  <select
+                    value={preferredAppId ?? ""}
+                    onChange={(e) =>
+                      void setPreferredAppId(e.target.value || null)
+                    }
+                    className="w-full rounded-lg bg-zinc-900 border border-white/10 px-3 py-1.5 text-xs text-zinc-200 outline-none"
+                  >
+                    <option value="">Auto-select active playing session</option>
+                    {sessions.map((s) => (
+                      <option key={s.appId} value={s.appId}>
+                        {s.displayName} ({s.status})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+
+        {/* Desktop Lifecycle */}
         <div className="glass-surface rounded-2xl divide-y divide-white/[0.06]">
           <div className="p-5 flex items-center justify-between gap-4">
             <div>
@@ -74,29 +159,16 @@ export const GeneralSettingsPage: React.FC = () => {
             </button>
           </div>
 
-          <div className="p-5 grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-            <div>
-              <p className="text-zinc-500 uppercase tracking-wider text-[10px]">
-                Music Source
-              </p>
-              <p className="text-zinc-200 font-medium mt-1">
-                Development Sample Simulator
-              </p>
-              <p className="text-zinc-500 mt-0.5">
-                Windows GSMTC integration arrives in Milestone 4.
-              </p>
-            </div>
-            <div>
-              <p className="text-zinc-500 uppercase tracking-wider text-[10px]">
-                Lyrics Provider
-              </p>
-              <p className="text-zinc-200 font-medium mt-1">
-                LRCLIB (Modular Provider)
-              </p>
-              <p className="text-zinc-500 mt-0.5">
-                Local SQLite caching arrives in Milestone 4.
-              </p>
-            </div>
+          <div className="p-5 text-xs">
+            <p className="text-zinc-500 uppercase tracking-wider text-[10px]">
+              Lyrics Provider &amp; Cache
+            </p>
+            <p className="text-zinc-200 font-medium mt-1">
+              LRCLIB (https://lrclib.net) + Local Persistent Cache
+            </p>
+            <p className="text-zinc-500 mt-0.5">
+              Strict title/artist/duration matching with SQLite persistence in native Tauri mode.
+            </p>
           </div>
         </div>
       </div>

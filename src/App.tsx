@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { TitleBar } from "@/components/ui/TitleBar";
 import { Sidebar } from "@/components/ui/Sidebar";
@@ -18,6 +18,11 @@ export const App: React.FC = () => {
   usePlaybackTimer();
   const activeRoute = useNavigationStore((s) => s.activeRoute);
   const track = usePlayerStore((s) => s.track);
+  const initProvider = usePlayerStore((s) => s.initProvider);
+
+  useEffect(() => {
+    initProvider();
+  }, [initProvider]);
 
   const renderPage = () => {
     switch (activeRoute) {

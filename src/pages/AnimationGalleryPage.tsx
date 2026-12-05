@@ -39,7 +39,7 @@ export const AnimationGalleryPage: React.FC = () => {
             </p>
           </div>
           <span className="px-3 py-1 rounded-full text-[11px] font-mono-time glass-pill text-zinc-300">
-            Timing: {lyrics.timingPrecision}
+            Timing: {lyrics?.timingPrecision ?? "none"}
           </span>
         </div>
 

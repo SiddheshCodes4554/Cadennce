@@ -15,7 +15,7 @@ import { Orbit } from "@/components/lyrics/Orbit/Orbit";
 import { MinimalType } from "@/components/lyrics/MinimalType/MinimalType";
 
 interface LyricStageProps {
-  lyrics: LyricsTimeline;
+  lyrics: LyricsTimeline | null;
   positionMs: number;
   isPlaying?: boolean;
   config: AnimationConfig;
@@ -29,6 +29,13 @@ export const LyricStage: React.FC<LyricStageProps> = ({
   config,
   onSeekLine,
 }) => {
+  if (!lyrics || lyrics.lines.length === 0) {
+    return (
+      <div className="text-center text-sm text-zinc-500 select-none">
+        No synchronized lyrics available for this track.
+      </div>
+    );
+  }
   const snapshot = getTimelineSnapshot(lyrics, positionMs, 2);
   const props = {
     snapshot,

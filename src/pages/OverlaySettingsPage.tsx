@@ -24,9 +24,9 @@ export const OverlaySettingsPage: React.FC = () => {
   const positionMs = usePlayerStore((s) => s.positionMs);
   const track = usePlayerStore((s) => s.track);
 
-  const activeIdx = getActiveLineIndex(lyrics.lines, positionMs);
-  const activeLine = lyrics.lines[activeIdx];
-  const nextLine = lyrics.lines[activeIdx + 1];
+  const activeIdx = lyrics ? getActiveLineIndex(lyrics.lines, positionMs) : -1;
+  const activeLine = lyrics && activeIdx >= 0 ? lyrics.lines[activeIdx] : undefined;
+  const nextLine = lyrics && activeIdx >= 0 ? lyrics.lines[activeIdx + 1] : undefined;
 
   return (
     <div className="h-full overflow-y-auto px-8 lg:px-12 pt-8 pb-28">
