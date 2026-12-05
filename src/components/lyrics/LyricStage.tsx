@@ -1,49 +1,69 @@
 import React from "react";
-import type { AnimationConfig, LyricsDocument } from "@/types";
-import { getActiveLineIndex } from "@/engines/lyrics/timeline";
-import { KaraokeGlow } from "@/components/lyrics/KaraokeGlow/KaraokeGlow";
-import { KineticTypography } from "@/components/lyrics/KineticTypography/KineticTypography";
-import { CinematicFade } from "@/components/lyrics/CinematicFade/CinematicFade";
-import { WordBounce } from "@/components/lyrics/WordBounce/WordBounce";
-import { LiquidGlass } from "@/components/lyrics/LiquidGlass/LiquidGlass";
-import { Typewriter } from "@/components/lyrics/Typewriter/Typewriter";
+import type { AnimationConfig, LyricsTimeline } from "@/types";
+import { getTimelineSnapshot } from "@/engines/lyrics/timeline";
+import { WordExplosion } from "@/components/lyrics/WordExplosion/WordExplosion";
+import { FloatingWords } from "@/components/lyrics/FloatingWords/FloatingWords";
+import { DepthShift } from "@/components/lyrics/DepthShift/DepthShift";
+import { VerticalCascade } from "@/components/lyrics/VerticalCascade/VerticalCascade";
+import { SplitComposition } from "@/components/lyrics/SplitComposition/SplitComposition";
+import { ParticleTrail } from "@/components/lyrics/ParticleTrail/ParticleTrail";
+import { FluidMotion } from "@/components/lyrics/FluidMotion/FluidMotion";
+import { Spotlight } from "@/components/lyrics/Spotlight/Spotlight";
+import { KaraokePro } from "@/components/lyrics/KaraokePro/KaraokePro";
+import { CinematicChoreography } from "@/components/lyrics/CinematicChoreography/CinematicChoreography";
+import { Orbit } from "@/components/lyrics/Orbit/Orbit";
+import { MinimalType } from "@/components/lyrics/MinimalType/MinimalType";
 
 interface LyricStageProps {
-  lyrics: LyricsDocument;
+  lyrics: LyricsTimeline;
   positionMs: number;
+  isPlaying?: boolean;
   config: AnimationConfig;
-  onSeekLine?: (startMs: number) => void;
+  onSeekLine?: (startTime: number) => void;
 }
 
 export const LyricStage: React.FC<LyricStageProps> = ({
   lyrics,
   positionMs,
+  isPlaying = true,
   config,
   onSeekLine,
 }) => {
-  const activeIndex = getActiveLineIndex(lyrics.lines, positionMs);
+  const snapshot = getTimelineSnapshot(lyrics, positionMs, 2);
   const props = {
-    lines: lyrics.lines,
-    activeIndex,
+    snapshot,
     positionMs,
+    isPlaying,
     config,
     onSeekLine,
   };
 
   switch (config.style) {
-    case "karaoke-glow":
-      return <KaraokeGlow {...props} />;
-    case "kinetic-typography":
-      return <KineticTypography {...props} />;
-    case "cinematic-fade":
-      return <CinematicFade {...props} />;
-    case "word-bounce":
-      return <WordBounce {...props} />;
-    case "liquid-glass":
-      return <LiquidGlass {...props} />;
-    case "typewriter":
-      return <Typewriter {...props} />;
+    case "word-explosion":
+      return <WordExplosion {...props} />;
+    case "floating-words":
+      return <FloatingWords {...props} />;
+    case "depth-shift":
+      return <DepthShift {...props} />;
+    case "vertical-cascade":
+      return <VerticalCascade {...props} />;
+    case "split-composition":
+      return <SplitComposition {...props} />;
+    case "particle-trail":
+      return <ParticleTrail {...props} />;
+    case "fluid-motion":
+      return <FluidMotion {...props} />;
+    case "spotlight":
+      return <Spotlight {...props} />;
+    case "karaoke-pro":
+      return <KaraokePro {...props} />;
+    case "cinematic-choreography":
+      return <CinematicChoreography {...props} />;
+    case "orbit":
+      return <Orbit {...props} />;
+    case "minimal-type":
+      return <MinimalType {...props} />;
     default:
-      return <KaraokeGlow {...props} />;
+      return <WordExplosion {...props} />;
   }
 };

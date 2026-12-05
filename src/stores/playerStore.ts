@@ -1,11 +1,11 @@
 import { create } from "zustand";
 import { SAMPLE_TRACKS } from "@/services/music/sampleData";
-import type { LyricsDocument, PlaybackStatus, TrackMetadata } from "@/types";
+import type { LyricsTimeline, PlaybackStatus, TrackMetadata } from "@/types";
 
 interface PlayerState {
   trackIndex: number;
   track: TrackMetadata;
-  lyrics: LyricsDocument;
+  lyrics: LyricsTimeline;
   status: PlaybackStatus;
   positionMs: number;
   playbackSpeed: number;
@@ -25,7 +25,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
   track: SAMPLE_TRACKS[0].track,
   lyrics: SAMPLE_TRACKS[0].lyrics,
   status: "playing",
-  positionMs: 4300,
+  positionMs: 1800,
   playbackSpeed: 1,
 
   play: () => set({ status: "playing" }),
@@ -46,7 +46,6 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
     if (status !== "playing") return;
     const next = positionMs + deltaMs * playbackSpeed;
     if (next >= track.durationMs) {
-      // Loop smoothly in sample simulator mode
       set({ positionMs: 0 });
     } else {
       set({ positionMs: next });

@@ -119,6 +119,7 @@ export const ImmersiveModePage: React.FC = () => {
               <LyricStage
                 lyrics={lyrics}
                 positionMs={positionMs}
+                isPlaying={status === "playing"}
                 config={{
                   ...animationConfig,
                   fontSizePx: Math.min(46, animationConfig.fontSizePx + 4),

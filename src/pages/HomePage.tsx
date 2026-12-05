@@ -83,9 +83,10 @@ export const HomePage: React.FC = () => {
           <LyricStage
             lyrics={lyrics}
             positionMs={positionMs}
+            isPlaying={status === "playing"}
             config={{
               ...animationConfig,
-              fontSizePx: Math.min(38, animationConfig.fontSizePx),
+              fontSizePx: Math.min(36, animationConfig.fontSizePx),
               alignment: "left",
             }}
             onSeekLine={seek}

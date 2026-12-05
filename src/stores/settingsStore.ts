@@ -8,17 +8,22 @@ import type {
 } from "@/types";
 
 export const DEFAULT_ANIMATION_CONFIG: AnimationConfig = {
-  style: "karaoke-glow",
+  style: "word-explosion",
   fontFamily: "sans",
-  fontSizePx: 38,
+  fontSizePx: 40,
   fontWeight: 700,
   primaryColor: "#fafafa",
-  inactiveColor: "rgba(255, 255, 255, 0.36)",
+  inactiveColor: "rgba(255, 255, 255, 0.34)",
   glowColor: "#f59e0b",
   backgroundOpacity: 0.14,
-  lineSpacing: 1.45,
+  environment: "album-ambient",
+  blurAmount: 12,
+  wordSpacing: 0.32,
+  lineSpacing: 1.4,
   speed: 1,
   intensity: 1,
+  transitionDurationMs: 420,
+  motionDirection: "up",
   alignment: "center",
 };
 

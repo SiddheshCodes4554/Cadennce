@@ -6,6 +6,7 @@ import { useSettingsStore } from "@/stores/settingsStore";
 import { SAMPLE_TRACKS } from "@/services/music/sampleData";
 import { ANIMATION_STYLE_META } from "@/components/lyrics/types";
 import { LyricStage } from "@/components/lyrics/LyricStage";
+import { EnvironmentBackdrop } from "@/components/lyrics/EnvironmentBackdrop";
 import { StudioCustomizer } from "@/components/lyrics/StudioCustomizer";
 import { formatTimeMs, getActiveLineIndex } from "@/engines/lyrics/timeline";
 import type { LyricStyleId } from "@/types";
@@ -17,6 +18,7 @@ export const LyricsStudioPage: React.FC = () => {
   const trackIndex = usePlayerStore((s) => s.trackIndex);
   const track = usePlayerStore((s) => s.track);
   const lyrics = usePlayerStore((s) => s.lyrics);
+  const status = usePlayerStore((s) => s.status);
   const positionMs = usePlayerStore((s) => s.positionMs);
   const seek = usePlayerStore((s) => s.seek);
   const selectSampleTrack = usePlayerStore((s) => s.selectSampleTrack);
@@ -25,42 +27,42 @@ export const LyricsStudioPage: React.FC = () => {
   const setStyle = useSettingsStore((s) => s.setStyle);
 
   const activeLineIndex = getActiveLineIndex(lyrics.lines, positionMs);
+  const isPlaying = status === "playing";
 
   return (
     <div className="relative h-full w-full flex flex-col overflow-hidden pb-28">
-      {/* Dynamic Ambient Stage Glow */}
-      <div
-        className="pointer-events-none absolute inset-0 opacity-25 blur-[130px] transition-all duration-1000"
-        style={{ background: track.artworkGradient }}
-      />
-      <div
-        className="pointer-events-none absolute inset-0 transition-opacity duration-300"
-        style={{
-          backgroundColor: `rgba(0, 0, 0, ${animationConfig.backgroundOpacity})`,
-        }}
+      <EnvironmentBackdrop
+        environment={animationConfig.environment}
+        track={track}
+        blurAmount={animationConfig.blurAmount}
+        backgroundOpacity={animationConfig.backgroundOpacity}
       />
 
       {/* Minimal Floating Top Controls */}
       <div className="relative z-20 px-7 pt-5 flex flex-wrap items-center justify-between gap-3">
-        {/* Sample Track Switcher */}
-        <div className="flex items-center gap-1 p-1 rounded-full glass-pill">
-          {SAMPLE_TRACKS.map((item, idx) => (
-            <button
-              key={item.track.id}
-              type="button"
-              onClick={() => selectSampleTrack(idx)}
-              className={`px-3.5 py-1 rounded-full text-xs font-medium transition-all cursor-pointer ${
-                trackIndex === idx
-                  ? "bg-white/[0.14] text-white"
-                  : "text-zinc-400 hover:text-zinc-200"
-              }`}
-            >
-              {item.track.title}
-            </button>
-          ))}
+        <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1 p-1 rounded-full glass-pill">
+            {SAMPLE_TRACKS.map((item, idx) => (
+              <button
+                key={item.track.id}
+                type="button"
+                onClick={() => selectSampleTrack(idx)}
+                className={`px-3.5 py-1 rounded-full text-xs font-medium transition-all cursor-pointer ${
+                  trackIndex === idx
+                    ? "bg-white/[0.14] text-white"
+                    : "text-zinc-400 hover:text-zinc-200"
+                }`}
+              >
+                {item.track.title}
+              </button>
+            ))}
+          </div>
+
+          <span className="hidden md:inline-block px-2.5 py-1 rounded-full text-[10px] font-mono-time uppercase tracking-wider bg-white/[0.04] text-zinc-400 border border-white/[0.06]">
+            {lyrics.timingPrecision} sync
+          </span>
         </div>
 
-        {/* Contextual Toggles (Progressive Disclosure) */}
         <div className="flex items-center gap-2">
           <button
             type="button"
@@ -97,26 +99,30 @@ export const LyricsStudioPage: React.FC = () => {
       </div>
 
       {/* Central Hero Lyric Stage */}
-      <div className="relative z-10 flex-1 flex items-center justify-center px-6 overflow-hidden">
+      <div
+        className={`relative z-10 flex-1 flex items-center justify-center px-6 overflow-hidden transition-[padding] duration-300 ${
+          showCustomizer || showTimeline ? "lg:pr-[336px]" : ""
+        }`}
+      >
         <AnimatePresence mode="wait">
           <motion.div
             key={animationConfig.style}
             initial={{ opacity: 0, scale: 0.985 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.985 }}
-            transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
+            transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
             className="w-full"
           >
             <LyricStage
               lyrics={lyrics}
               positionMs={positionMs}
+              isPlaying={isPlaying}
               config={animationConfig}
               onSeekLine={seek}
             />
           </motion.div>
         </AnimatePresence>
 
-        {/* Contextual Floating Customizer */}
         <AnimatePresence>
           {showCustomizer && (
             <motion.div
@@ -131,7 +137,6 @@ export const LyricsStudioPage: React.FC = () => {
           )}
         </AnimatePresence>
 
-        {/* Contextual Floating Timeline Drawer */}
         <AnimatePresence>
           {showTimeline && (
             <motion.div
@@ -150,7 +155,7 @@ export const LyricsStudioPage: React.FC = () => {
                   <button
                     key={line.id}
                     type="button"
-                    onClick={() => seek(line.startMs)}
+                    onClick={() => seek(line.startTime)}
                     className={`w-full text-left px-2.5 py-2 rounded-xl text-xs flex items-start gap-2.5 transition-colors cursor-pointer ${
                       active
                         ? "bg-amber-400/15 text-amber-200"
@@ -158,7 +163,7 @@ export const LyricsStudioPage: React.FC = () => {
                     }`}
                   >
                     <span className="font-mono-time text-[10px] text-zinc-500 pt-0.5 shrink-0">
-                      {formatTimeMs(line.startMs)}
+                      {formatTimeMs(line.startTime)}
                     </span>
                     <span className="leading-snug">{line.text}</span>
                   </button>
@@ -169,9 +174,9 @@ export const LyricsStudioPage: React.FC = () => {
         </AnimatePresence>
       </div>
 
-      {/* Compact Effect Selector Pill Strip */}
+      {/* Compact 12-Style Selector Strip */}
       <div className="relative z-20 flex justify-center px-6">
-        <div className="inline-flex items-center gap-1 p-1.5 rounded-full glass-surface overflow-x-auto max-w-full">
+        <div className="inline-flex flex-wrap items-center justify-center gap-1 p-1.5 rounded-2xl glass-surface max-w-full">
           {ANIMATION_STYLE_META.map((style) => {
             const active = animationConfig.style === style.id;
             return (
@@ -179,7 +184,7 @@ export const LyricsStudioPage: React.FC = () => {
                 key={style.id}
                 type="button"
                 onClick={() => setStyle(style.id as LyricStyleId)}
-                className={`relative shrink-0 px-3.5 py-1.5 rounded-full text-xs font-medium transition-colors cursor-pointer ${
+                className={`relative shrink-0 px-3 py-1.5 rounded-full text-[11px] font-medium transition-colors cursor-pointer ${
                   active ? "text-zinc-950 font-semibold" : "text-zinc-400 hover:text-zinc-100"
                 }`}
               >

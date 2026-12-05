@@ -8,16 +8,29 @@ export type AppRoute =
   | "settings";
 
 export type LyricStyleId =
-  | "karaoke-glow"
-  | "kinetic-typography"
-  | "cinematic-fade"
-  | "word-bounce"
-  | "liquid-glass"
-  | "typewriter";
+  | "word-explosion"
+  | "floating-words"
+  | "depth-shift"
+  | "vertical-cascade"
+  | "split-composition"
+  | "particle-trail"
+  | "fluid-motion"
+  | "spotlight"
+  | "karaoke-pro"
+  | "cinematic-choreography"
+  | "orbit"
+  | "minimal-type";
 
 export type LyricFontFamily = "sans" | "editorial" | "mono";
 export type LyricFontWeight = 400 | 500 | 600 | 700 | 800;
 export type LyricAlignment = "left" | "center" | "right";
+export type MotionDirection = "up" | "down" | "radial" | "alternating";
+export type EnvironmentPreset =
+  | "album-ambient"
+  | "obsidian-grain"
+  | "aurora-depth"
+  | "spotlight-noir";
+
 export type ImmersiveComposition = "split" | "centered" | "minimal";
 export type OverlayPositionPreset =
   | "bottom-center"
@@ -26,26 +39,32 @@ export type OverlayPositionPreset =
   | "bottom-right";
 
 export type PlaybackStatus = "playing" | "paused" | "stopped";
+export type TimingPrecision = "word" | "line" | "estimated" | "unsynchronized";
 
 export interface LyricWord {
+  id: string;
   text: string;
-  startMs: number;
-  endMs: number;
+  startTime: number; // ms
+  endTime: number; // ms
+  isEstimated: boolean;
+  /** Heuristic emphasis weight (0.5 - 1.5) for expressive typography */
+  emphasis?: number;
 }
 
 export interface LyricLine {
   id: string;
-  startMs: number;
-  endMs: number;
+  startTime: number; // ms
+  endTime: number; // ms
   text: string;
-  words?: LyricWord[];
+  words: LyricWord[];
 }
 
-export interface LyricsDocument {
+export interface LyricsTimeline {
   trackId: string;
-  isSynchronized: boolean;
-  provider: string;
   lines: LyricLine[];
+  duration: number; // ms
+  timingPrecision: TimingPrecision;
+  provider: string;
 }
 
 export interface TrackMetadata {
@@ -71,9 +90,14 @@ export interface AnimationConfig {
   inactiveColor: string;
   glowColor: string;
   backgroundOpacity: number;
+  environment: EnvironmentPreset;
+  blurAmount: number;
+  wordSpacing: number;
   lineSpacing: number;
   speed: number;
   intensity: number;
+  transitionDurationMs: number;
+  motionDirection: MotionDirection;
   alignment: LyricAlignment;
 }
 

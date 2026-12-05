@@ -1,4 +1,27 @@
-import type { LyricLine, LyricWord } from "@/types";
+import type {
+  LyricLine,
+  LyricsTimeline,
+  LyricWord,
+  TimingPrecision,
+} from "@/types";
+
+export interface TimelineSnapshot {
+  activeLineIndex: number;
+  activeLine: LyricLine | null;
+  activeWordIndex: number;
+  activeWord: LyricWord | null;
+  lineProgress: number;
+  wordProgress: number;
+  previousLines: LyricLine[];
+  upcomingLines: LyricLine[];
+  timingPrecision: TimingPrecision;
+}
+
+export function clamp01(value: number): number {
+  if (value <= 0) return 0;
+  if (value >= 1) return 1;
+  return value;
+}
 
 export function formatTimeMs(ms: number): string {
   const totalSeconds = Math.max(0, Math.floor(ms / 1000));
@@ -7,20 +30,112 @@ export function formatTimeMs(ms: number): string {
   return `${minutes}:${seconds.toString().padStart(2, "0")}`;
 }
 
-export function getActiveLineIndex(lines: LyricLine[], positionMs: number): number {
+/**
+ * Binary-search active line resolution in O(log n).
+ * Handles unsynchronized timelines and pre-first-line gaps gracefully.
+ */
+export function getActiveLineIndex(
+  lines: LyricLine[],
+  positionMs: number
+): number {
   if (lines.length === 0) return -1;
-  for (let i = 0; i < lines.length; i++) {
-    const line = lines[i];
-    if (positionMs >= line.startMs && positionMs < line.endMs) {
+  if (positionMs < lines[0].startTime) return 0;
+  if (positionMs >= lines[lines.length - 1].startTime) return lines.length - 1;
+
+  let low = 0;
+  let high = lines.length - 1;
+  let result = 0;
+
+  while (low <= high) {
+    const mid = (low + high) >> 1;
+    if (lines[mid].startTime <= positionMs) {
+      result = mid;
+      low = mid + 1;
+    } else {
+      high = mid - 1;
+    }
+  }
+
+  return result;
+}
+
+export function getActiveWordIndex(
+  line: LyricLine | null | undefined,
+  positionMs: number
+): number {
+  if (!line || line.words.length === 0) return -1;
+  const words = line.words;
+  if (positionMs < words[0].startTime) return -1;
+
+  for (let i = words.length - 1; i >= 0; i--) {
+    if (positionMs >= words[i].startTime) {
       return i;
     }
   }
-  return positionMs >= lines[lines.length - 1].endMs ? lines.length - 1 : 0;
+  return -1;
 }
 
 export function getWordProgress(word: LyricWord, positionMs: number): number {
-  if (positionMs <= word.startMs) return 0;
-  if (positionMs >= word.endMs) return 1;
-  const duration = Math.max(1, word.endMs - word.startMs);
-  return (positionMs - word.startMs) / duration;
+  if (positionMs <= word.startTime) return 0;
+  if (positionMs >= word.endTime) return 1;
+  const duration = Math.max(1, word.endTime - word.startTime);
+  return clamp01((positionMs - word.startTime) / duration);
+}
+
+export function getLineProgress(line: LyricLine, positionMs: number): number {
+  if (positionMs <= line.startTime) return 0;
+  if (positionMs >= line.endTime) return 1;
+  const duration = Math.max(1, line.endTime - line.startTime);
+  return clamp01((positionMs - line.startTime) / duration);
+}
+
+/**
+ * Computes a complete, deterministic snapshot of the shared playback timeline.
+ * Every animation component consumes this snapshot rather than computing time independently.
+ */
+export function getTimelineSnapshot(
+  timeline: LyricsTimeline,
+  positionMs: number,
+  contextLines = 2
+): TimelineSnapshot {
+  const { lines, timingPrecision } = timeline;
+  if (lines.length === 0 || timingPrecision === "unsynchronized") {
+    return {
+      activeLineIndex: lines.length > 0 ? 0 : -1,
+      activeLine: lines[0] ?? null,
+      activeWordIndex: -1,
+      activeWord: null,
+      lineProgress: 0,
+      wordProgress: 0,
+      previousLines: [],
+      upcomingLines: lines.slice(1, 1 + contextLines),
+      timingPrecision,
+    };
+  }
+
+  const activeLineIndex = getActiveLineIndex(lines, positionMs);
+  const activeLine = lines[activeLineIndex] ?? null;
+  const activeWordIndex = getActiveWordIndex(activeLine, positionMs);
+  const activeWord =
+    activeLine && activeWordIndex >= 0
+      ? activeLine.words[activeWordIndex]
+      : null;
+
+  return {
+    activeLineIndex,
+    activeLine,
+    activeWordIndex,
+    activeWord,
+    lineProgress: activeLine ? getLineProgress(activeLine, positionMs) : 0,
+    wordProgress: activeWord ? getWordProgress(activeWord, positionMs) : 0,
+    previousLines: lines.slice(
+      Math.max(0, activeLineIndex - contextLines),
+      activeLineIndex
+    ),
+    upcomingLines: lines.slice(
+      activeLineIndex + 1,
+      activeLineIndex + 1 + contextLines
+    ),
+    timingPrecision,
+  };
 }
