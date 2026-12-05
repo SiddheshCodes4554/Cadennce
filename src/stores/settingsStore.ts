@@ -1,4 +1,8 @@
 import { create } from "zustand";
+import {
+  fetchOverlayConfig,
+  pushOverlayConfig,
+} from "@/services/overlay/overlayBridge";
 import type {
   AnimationConfig,
   GeneralSettings,
@@ -38,26 +42,33 @@ interface SettingsState {
   setStyle: (style: LyricStyleId) => void;
   updateAnimationConfig: (patch: Partial<AnimationConfig>) => void;
   resetAnimationConfig: () => void;
+  initOverlayFromBackend: () => void;
+  setOverlayLocal: (cfg: OverlayConfig) => void;
   setOverlay: (patch: Partial<OverlayConfig>) => void;
   setGeneral: (patch: Partial<GeneralSettings>) => void;
 }
 
-export const useSettingsStore = create<SettingsState>((set) => ({
+export const useSettingsStore = create<SettingsState>((set, get) => ({
   themeId: "obsidian-amber",
   immersiveComposition: "split",
   animationConfig: DEFAULT_ANIMATION_CONFIG,
   overlay: {
-    enabled: true,
+    enabled: false,
     alwaysOnTop: true,
-    clickThrough: true,
-    opacity: 0.9,
+    clickThrough: false,
+    opacity: 0.92,
     blurBackground: true,
-    width: 720,
-    height: 150,
+    x: null,
+    y: null,
+    width: 760,
+    height: 170,
     positionPreset: "bottom-center",
     alignment: "center",
-    fontSizePx: 26,
-    monitorId: "display-1",
+    fontSizePx: 28,
+    monitorId: "primary",
+    noSessionBehavior: "idle",
+    autoHideWhenPaused: false,
+    showControls: true,
   },
   general: {
     launchOnStartup: false,
@@ -72,8 +83,22 @@ export const useSettingsStore = create<SettingsState>((set) => ({
   updateAnimationConfig: (patch) =>
     set((s) => ({ animationConfig: { ...s.animationConfig, ...patch } })),
   resetAnimationConfig: () => set({ animationConfig: DEFAULT_ANIMATION_CONFIG }),
-  setOverlay: (patch) =>
-    set((s) => ({ overlay: { ...s.overlay, ...patch } })),
+  initOverlayFromBackend: () => {
+    void fetchOverlayConfig().then((cfg) => {
+      if (cfg) set({ overlay: cfg });
+    });
+  },
+  setOverlayLocal: (overlay) => set({ overlay }),
+  setOverlay: (patch) => {
+    const next = { ...get().overlay, ...patch };
+    // Clear manual coordinates if user picks a position preset or switches monitor
+    if (patch.positionPreset !== undefined || patch.monitorId !== undefined) {
+      next.x = null;
+      next.y = null;
+    }
+    set({ overlay: next });
+    void pushOverlayConfig(next);
+  },
   setGeneral: (patch) =>
     set((s) => ({ general: { ...s.general, ...patch } })),
 }));

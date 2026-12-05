@@ -5,13 +5,76 @@ pub mod settings;
 pub mod windows;
 
 use cache::CacheDb;
+use commands::ShortcutConfig;
 use music::gsmtc::{self, GsmtcState};
 use std::sync::Arc;
-use tauri::Manager;
+use tauri::{Emitter, Manager};
+use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
+use windows::{OverlayState, OverlayWindowConfig, OVERLAY_PREF_KEY};
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        .plugin(
+            tauri_plugin_global_shortcut::Builder::new()
+                .with_handler(|app, shortcut, event| {
+                    if event.state() != ShortcutState::Pressed {
+                        return;
+                    }
+                    let sc_str = shortcut.to_string().to_lowercase();
+                    let cache = app.state::<Arc<CacheDb>>().inner().clone();
+                    let overlay_state = app.state::<Arc<OverlayState>>().inner().clone();
+                    let app_handle = app.clone();
+
+                    let cfg: ShortcutConfig = cache
+                        .get_preference("shortcuts_config")
+                        .ok()
+                        .flatten()
+                        .and_then(|j| serde_json::from_str(&j).ok())
+                        .unwrap_or_default();
+
+                    if sc_str == cfg.toggle_overlay.to_lowercase() {
+                        tauri::async_runtime::spawn(async move {
+                            let mut cur = overlay_state.config.read().await.clone();
+                            cur.enabled = !cur.enabled;
+                            let _ = windows::apply_overlay_config(
+                                &app_handle,
+                                cur,
+                                &cache,
+                                &overlay_state,
+                            )
+                            .await;
+                        });
+                    } else if sc_str == cfg.toggle_click_through.to_lowercase() {
+                        tauri::async_runtime::spawn(async move {
+                            let mut cur = overlay_state.config.read().await.clone();
+                            cur.click_through = !cur.click_through;
+                            let _ = windows::apply_overlay_config(
+                                &app_handle,
+                                cur,
+                                &cache,
+                                &overlay_state,
+                            )
+                            .await;
+                        });
+                    } else if sc_str == cfg.next_style.to_lowercase() {
+                        let _ = app_handle.emit("cadennce://shortcut-next-style", ());
+                    } else if sc_str == cfg.toggle_controls.to_lowercase() {
+                        tauri::async_runtime::spawn(async move {
+                            let mut cur = overlay_state.config.read().await.clone();
+                            cur.show_controls = !cur.show_controls;
+                            let _ = windows::apply_overlay_config(
+                                &app_handle,
+                                cur,
+                                &cache,
+                                &overlay_state,
+                            )
+                            .await;
+                        });
+                    }
+                })
+                .build(),
+        )
         .setup(|app| {
             let app_data = app
                 .path()
@@ -32,10 +95,39 @@ pub fn run() {
                 }
             }
 
+            // Load persisted overlay config
+            let initial_overlay: OverlayWindowConfig = cache_db
+                .get_preference(OVERLAY_PREF_KEY)
+                .ok()
+                .flatten()
+                .and_then(|json| serde_json::from_str(&json).ok())
+                .unwrap_or_default();
+            let overlay_state = Arc::new(OverlayState {
+                config: tokio::sync::RwLock::new(initial_overlay.clone()),
+            });
+
+            if initial_overlay.enabled {
+                let _ = windows::ensure_overlay_window(
+                    app.handle(),
+                    &initial_overlay,
+                    cache_db.clone(),
+                    overlay_state.clone(),
+                );
+            }
+
+            // Register global shortcuts (ignore individual registration failures cleanly)
+            let sc_cfg = ShortcutConfig::default();
+            let gs = app.global_shortcut();
+            let _ = gs.register(sc_cfg.toggle_overlay.as_str());
+            let _ = gs.register(sc_cfg.toggle_click_through.as_str());
+            let _ = gs.register(sc_cfg.next_style.as_str());
+            let _ = gs.register(sc_cfg.toggle_controls.as_str());
+
             gsmtc::spawn_session_watcher(app.handle().clone(), gsmtc_state.clone());
 
             app.manage(cache_db);
             app.manage(gsmtc_state);
+            app.manage(overlay_state);
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -46,6 +138,12 @@ pub fn run() {
             commands::gsmtc_set_preferred_app,
             commands::cache_get_lyrics,
             commands::cache_save_lyrics,
+            commands::overlay_get_config,
+            commands::overlay_set_config,
+            commands::overlay_list_monitors,
+            commands::overlay_toggle_visibility,
+            commands::overlay_toggle_click_through,
+            commands::shortcuts_get_config,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Cadennce Tauri application");

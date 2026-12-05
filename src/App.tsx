@@ -5,7 +5,13 @@ import { Sidebar } from "@/components/ui/Sidebar";
 import { MiniPlayerBar } from "@/components/player/MiniPlayerBar";
 import { useNavigationStore } from "@/stores/navigationStore";
 import { usePlayerStore } from "@/stores/playerStore";
+import { useSettingsStore } from "@/stores/settingsStore";
 import { usePlaybackTimer } from "@/hooks/usePlaybackTimer";
+import { ANIMATION_STYLE_META } from "@/components/lyrics/types";
+import {
+  emitOverlaySyncState,
+  isTauriRuntime,
+} from "@/services/overlay/overlayBridge";
 import { HomePage } from "@/pages/HomePage";
 import { LyricsStudioPage } from "@/pages/LyricsStudioPage";
 import { AnimationGalleryPage } from "@/pages/AnimationGalleryPage";
@@ -13,16 +19,114 @@ import { OverlaySettingsPage } from "@/pages/OverlaySettingsPage";
 import { ImmersiveModePage } from "@/pages/ImmersiveModePage";
 import { AppearancePage } from "@/pages/AppearancePage";
 import { GeneralSettingsPage } from "@/pages/GeneralSettingsPage";
+import type { OverlayConfig } from "@/types";
 
 export const App: React.FC = () => {
   usePlaybackTimer();
   const activeRoute = useNavigationStore((s) => s.activeRoute);
   const track = usePlayerStore((s) => s.track);
+  const lyrics = usePlayerStore((s) => s.lyrics);
+  const status = usePlayerStore((s) => s.status);
+  const connectionStatus = usePlayerStore((s) => s.connectionStatus);
+  const playbackSpeed = usePlayerStore((s) => s.playbackSpeed);
   const initProvider = usePlayerStore((s) => s.initProvider);
+
+  const animationConfig = useSettingsStore((s) => s.animationConfig);
+  const initOverlayFromBackend = useSettingsStore(
+    (s) => s.initOverlayFromBackend
+  );
+  const setOverlayLocal = useSettingsStore((s) => s.setOverlayLocal);
+  const setStyle = useSettingsStore((s) => s.setStyle);
 
   useEffect(() => {
     initProvider();
-  }, [initProvider]);
+    initOverlayFromBackend();
+  }, [initProvider, initOverlayFromBackend]);
+
+  // Listen for native global shortcut events & overlay config changes
+  useEffect(() => {
+    if (!isTauriRuntime()) return;
+    let disposed = false;
+    const unsubs: (() => void)[] = [];
+
+    const pushCurrentState = () => {
+      const p = usePlayerStore.getState();
+      const s = useSettingsStore.getState();
+      void emitOverlaySyncState({
+        connectionStatus: p.connectionStatus,
+        track: p.track,
+        lyrics: p.lyrics,
+        status: p.status,
+        positionMs: p.positionMs,
+        playbackSpeed: p.playbackSpeed,
+        animationConfig: s.animationConfig,
+      });
+    };
+
+    void import("@tauri-apps/api/event").then(async ({ listen }) => {
+      if (disposed) return;
+
+      const u1 = await listen<OverlayConfig>(
+        "cadennce://overlay-config-updated",
+        (e) => {
+          if (!disposed) setOverlayLocal(e.payload);
+        }
+      );
+
+      const u2 = await listen("cadennce://shortcut-next-style", () => {
+        if (disposed) return;
+        const cur = useSettingsStore.getState().animationConfig.style;
+        const idx = ANIMATION_STYLE_META.findIndex((m) => m.id === cur);
+        const next =
+          ANIMATION_STYLE_META[(idx + 1) % ANIMATION_STYLE_META.length];
+        setStyle(next.id);
+      });
+
+      const u3 = await listen("cadennce://request-sync-state", () => {
+        if (!disposed) pushCurrentState();
+      });
+
+      unsubs.push(u1, u2, u3);
+    });
+
+    return () => {
+      disposed = true;
+      unsubs.forEach((u) => u());
+    };
+  }, [setOverlayLocal, setStyle]);
+
+  // Emit state updates to the overlay window whenever track/lyrics/status/style change
+  useEffect(() => {
+    const p = usePlayerStore.getState();
+    void emitOverlaySyncState({
+      connectionStatus,
+      track,
+      lyrics,
+      status,
+      positionMs: p.positionMs,
+      playbackSpeed,
+      animationConfig,
+    });
+  }, [connectionStatus, track, lyrics, status, playbackSpeed, animationConfig]);
+
+  // Lightweight 400ms position heartbeat while playing so overlay stays locked
+  useEffect(() => {
+    if (!isTauriRuntime() || status !== "playing") return;
+    const id = setInterval(() => {
+      const p = usePlayerStore.getState();
+      const s = useSettingsStore.getState();
+      void emitOverlaySyncState({
+        connectionStatus: p.connectionStatus,
+        track: p.track,
+        lyrics: p.lyrics,
+        status: p.status,
+        positionMs: p.positionMs,
+        playbackSpeed: p.playbackSpeed,
+        animationConfig: s.animationConfig,
+      });
+    }, 400);
+    return () => clearInterval(id);
+  }, [status]);
 
   const renderPage = () => {
     switch (activeRoute) {
@@ -47,7 +151,6 @@ export const App: React.FC = () => {
 
   return (
     <div className="relative h-screen w-screen flex flex-col bg-[#07070a] text-zinc-100 overflow-hidden">
-      {/* Subtle album-art-driven atmospheric wash across the entire app */}
       <div
         className="pointer-events-none fixed -top-40 right-0 w-[680px] h-[520px] rounded-full opacity-[0.14] blur-[150px] transition-all duration-1000"
         style={{ background: track.accentColor }}

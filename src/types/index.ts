@@ -36,7 +36,28 @@ export type OverlayPositionPreset =
   | "bottom-center"
   | "top-center"
   | "bottom-left"
-  | "bottom-right";
+  | "bottom-right"
+  | "center";
+
+export type OverlayNoSessionBehavior = "hide" | "keep-last" | "idle";
+
+export interface MonitorInfo {
+  id: string;
+  name: string;
+  width: number;
+  height: number;
+  x: number;
+  y: number;
+  scaleFactor: number;
+  isPrimary: boolean;
+}
+
+export interface ShortcutConfig {
+  toggleOverlay: string;
+  toggleClickThrough: string;
+  nextStyle: string;
+  toggleControls: string;
+}
 
 export type PlaybackStatus = "playing" | "paused" | "stopped";
 export type TimingPrecision = "word" | "line" | "estimated" | "unsynchronized";
@@ -141,12 +162,17 @@ export interface OverlayConfig {
   clickThrough: boolean;
   opacity: number;
   blurBackground: boolean;
+  x?: number | null;
+  y?: number | null;
   width: number;
   height: number;
   positionPreset: OverlayPositionPreset;
   alignment: LyricAlignment;
   fontSizePx: number;
   monitorId: string;
+  noSessionBehavior: OverlayNoSessionBehavior;
+  autoHideWhenPaused: boolean;
+  showControls: boolean;
 }
 
 export interface GeneralSettings {

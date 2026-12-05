@@ -1,10 +1,15 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
 import App from "./App";
+import { OverlayApp } from "./overlay/OverlayApp";
 import "./index.css";
+
+const isOverlayWindow =
+  typeof window !== "undefined" &&
+  new URLSearchParams(window.location.search).get("window") === "overlay";
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
-    <App />
+    {isOverlayWindow ? <OverlayApp /> : <App />}
   </React.StrictMode>
 );

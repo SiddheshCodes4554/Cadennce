@@ -1,35 +1,56 @@
-import React from "react";
-import { Monitor, Layers, MousePointerClick } from "lucide-react";
+import React, { useEffect, useState } from "react";
+import { Monitor, Layers, MousePointerClick, Keyboard } from "lucide-react";
 import { useSettingsStore } from "@/stores/settingsStore";
 import { usePlayerStore } from "@/stores/playerStore";
 import { getActiveLineIndex } from "@/engines/lyrics/timeline";
-import type { LyricAlignment, OverlayPositionPreset } from "@/types";
+import { ANIMATION_STYLE_META } from "@/components/lyrics/types";
+import {
+  fetchMonitors,
+  fetchShortcutConfig,
+} from "@/services/overlay/overlayBridge";
+import type {
+  LyricAlignment,
+  LyricStyleId,
+  MonitorInfo,
+  OverlayNoSessionBehavior,
+  OverlayPositionPreset,
+  ShortcutConfig,
+} from "@/types";
 
 const POSITION_CLASSES: Record<OverlayPositionPreset, string> = {
   "bottom-center": "bottom-11 left-1/2 -translate-x-1/2",
   "top-center": "top-6 left-1/2 -translate-x-1/2",
   "bottom-left": "bottom-11 left-6",
   "bottom-right": "bottom-11 right-6",
+  center: "top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2",
 };
-
-const MONITORS = [
-  { id: "display-1", label: "Display 1 · 2560 × 1440 (Primary)" },
-  { id: "display-2", label: "Display 2 · 1920 × 1080" },
-];
 
 export const OverlaySettingsPage: React.FC = () => {
   const overlay = useSettingsStore((s) => s.overlay);
   const setOverlay = useSettingsStore((s) => s.setOverlay);
+  const animationConfig = useSettingsStore((s) => s.animationConfig);
+  const setStyle = useSettingsStore((s) => s.setStyle);
+
   const lyrics = usePlayerStore((s) => s.lyrics);
   const positionMs = usePlayerStore((s) => s.positionMs);
   const track = usePlayerStore((s) => s.track);
 
+  const [monitors, setMonitors] = useState<MonitorInfo[]>([]);
+  const [shortcuts, setShortcuts] = useState<ShortcutConfig | null>(null);
+
+  useEffect(() => {
+    void fetchMonitors().then(setMonitors);
+    void fetchShortcutConfig().then(setShortcuts);
+  }, []);
+
   const activeIdx = lyrics ? getActiveLineIndex(lyrics.lines, positionMs) : -1;
-  const activeLine = lyrics && activeIdx >= 0 ? lyrics.lines[activeIdx] : undefined;
-  const nextLine = lyrics && activeIdx >= 0 ? lyrics.lines[activeIdx + 1] : undefined;
+  const activeLine =
+    lyrics && activeIdx >= 0 ? lyrics.lines[activeIdx] : undefined;
+  const nextLine =
+    lyrics && activeIdx >= 0 ? lyrics.lines[activeIdx + 1] : undefined;
 
   return (
-    <div className="h-full overflow-y-auto px-8 lg:px-12 pt-8 pb-28">
+    <div className="h-full overflow-y-auto px-8 lg:px-12 pt-8 pb-32">
       <div className="max-w-6xl mx-auto space-y-8">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
@@ -37,19 +58,26 @@ export const OverlaySettingsPage: React.FC = () => {
               Desktop Overlay
             </h1>
             <p className="text-sm text-zinc-400 mt-1">
-              Preview how transparent synchronized lyrics float over your Windows desktop.
+              Transparent, always-on-top Windows lyrics window with click-through and global shortcuts.
             </p>
           </div>
-          <span className="px-3 py-1 rounded-full text-[11px] font-medium glass-pill text-zinc-300">
-            Native Win32 Window · Milestone 3
-          </span>
+          <button
+            type="button"
+            onClick={() => setOverlay({ enabled: !overlay.enabled })}
+            className={`px-4 py-2 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
+              overlay.enabled
+                ? "bg-amber-400 text-zinc-950"
+                : "glass-pill text-zinc-200 hover:text-white"
+            }`}
+          >
+            {overlay.enabled ? "Overlay Active" : "Launch Overlay"}
+          </button>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-          {/* Realistic Windows Desktop Preview */}
-          <div className="lg:col-span-7 space-y-3">
+          {/* Realistic Windows Desktop Preview + Global Shortcuts */}
+          <div className="lg:col-span-7 space-y-5">
             <div className="relative aspect-[16/10] w-full rounded-2xl overflow-hidden border border-white/[0.12] shadow-2xl bg-[#0d111a]">
-              {/* Simulated scenic dark desktop wallpaper */}
               <div
                 className="absolute inset-0 opacity-75"
                 style={{
@@ -58,7 +86,6 @@ export const OverlaySettingsPage: React.FC = () => {
                 }}
               />
 
-              {/* Simulated background app window */}
               <div className="absolute top-8 left-8 w-56 h-36 rounded-xl border border-white/[0.08] bg-zinc-950/60 backdrop-blur-md p-3 space-y-2 opacity-60">
                 <div className="flex gap-1.5">
                   <span className="w-2 h-2 rounded-full bg-white/20" />
@@ -69,7 +96,6 @@ export const OverlaySettingsPage: React.FC = () => {
                 <div className="h-2 w-1/2 rounded bg-white/10" />
               </div>
 
-              {/* Live Overlay Preview */}
               {overlay.enabled && (
                 <div
                   style={{
@@ -104,7 +130,6 @@ export const OverlaySettingsPage: React.FC = () => {
                 </div>
               )}
 
-              {/* Simulated Windows 11 Taskbar */}
               <div className="absolute bottom-0 inset-x-0 h-8 bg-zinc-950/80 backdrop-blur-xl border-t border-white/[0.08] flex items-center justify-center gap-2.5 px-4">
                 <span className="w-3.5 h-3.5 rounded-sm bg-sky-400/70" />
                 <span className="w-3.5 h-3.5 rounded-sm bg-white/20" />
@@ -112,9 +137,22 @@ export const OverlaySettingsPage: React.FC = () => {
                 <span className="w-3.5 h-3.5 rounded-sm bg-white/20" />
               </div>
             </div>
-            <p className="text-[11px] text-zinc-500">
-              Preview updates live with your current sample track lyrics and overlay geometry.
-            </p>
+
+            {/* Global Shortcuts Card */}
+            {shortcuts && (
+              <div className="glass-surface rounded-2xl p-4 space-y-2.5">
+                <div className="flex items-center gap-2 text-xs font-semibold text-zinc-200">
+                  <Keyboard className="w-4 h-4 text-amber-400" />
+                  Global Windows Shortcuts
+                </div>
+                <div className="grid grid-cols-2 gap-2.5 text-[11px]">
+                  <ShortcutRow label="Toggle Overlay" keys={shortcuts.toggleOverlay} />
+                  <ShortcutRow label="Toggle Click-Through" keys={shortcuts.toggleClickThrough} />
+                  <ShortcutRow label="Next Animation Style" keys={shortcuts.nextStyle} />
+                  <ShortcutRow label="Toggle Hover Controls" keys={shortcuts.toggleControls} />
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Controls */}
@@ -122,7 +160,7 @@ export const OverlaySettingsPage: React.FC = () => {
             <div className="space-y-3.5">
               <ToggleOption
                 icon={<Monitor className="w-4 h-4 text-amber-400" />}
-                label="Enable Overlay"
+                label="Enable Desktop Overlay"
                 checked={overlay.enabled}
                 onChange={(enabled) => setOverlay({ enabled })}
               />
@@ -144,11 +182,34 @@ export const OverlaySettingsPage: React.FC = () => {
                 checked={overlay.blurBackground}
                 onChange={(blurBackground) => setOverlay({ blurBackground })}
               />
+              <ToggleOption
+                icon={<Layers className="w-4 h-4 text-zinc-400" />}
+                label="Auto-Hide When Paused"
+                checked={overlay.autoHideWhenPaused}
+                onChange={(autoHideWhenPaused) =>
+                  setOverlay({ autoHideWhenPaused })
+                }
+              />
             </div>
 
             <div className="border-t border-white/[0.07] pt-4 space-y-3">
               <div className="space-y-1.5">
-                <span className="text-[11px] text-zinc-400">Position</span>
+                <span className="text-[11px] text-zinc-400">Animation Style</span>
+                <select
+                  value={animationConfig.style}
+                  onChange={(e) => setStyle(e.target.value as LyricStyleId)}
+                  className="w-full rounded-lg bg-zinc-900 border border-white/10 px-3 py-1.5 text-xs text-zinc-200 outline-none"
+                >
+                  {ANIMATION_STYLE_META.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.code} · {s.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="space-y-1.5">
+                <span className="text-[11px] text-zinc-400">Position Preset</span>
                 <div className="grid grid-cols-2 gap-1.5">
                   {(
                     [
@@ -201,11 +262,29 @@ export const OverlaySettingsPage: React.FC = () => {
                   onChange={(e) => setOverlay({ monitorId: e.target.value })}
                   className="w-full rounded-lg bg-zinc-900 border border-white/10 px-3 py-1.5 text-xs text-zinc-200 outline-none"
                 >
-                  {MONITORS.map((m) => (
+                  <option value="primary">Primary Monitor (Auto)</option>
+                  {monitors.map((m) => (
                     <option key={m.id} value={m.id}>
-                      {m.label}
+                      {m.name} ({m.width}×{m.height})
                     </option>
                   ))}
+                </select>
+              </div>
+
+              <div className="space-y-1.5">
+                <span className="text-[11px] text-zinc-400">When No Music Session</span>
+                <select
+                  value={overlay.noSessionBehavior}
+                  onChange={(e) =>
+                    setOverlay({
+                      noSessionBehavior: e.target.value as OverlayNoSessionBehavior,
+                    })
+                  }
+                  className="w-full rounded-lg bg-zinc-900 border border-white/10 px-3 py-1.5 text-xs text-zinc-200 outline-none"
+                >
+                  <option value="idle">Show Idle State</option>
+                  <option value="keep-last">Keep Last Lyrics Visible</option>
+                  <option value="hide">Hide Overlay</option>
                 </select>
               </div>
             </div>
@@ -224,16 +303,25 @@ export const OverlaySettingsPage: React.FC = () => {
                 label="Width"
                 valueText={`${overlay.width}px`}
                 min={420}
-                max={960}
+                max={1100}
                 step={20}
                 value={overlay.width}
                 onChange={(width) => setOverlay({ width })}
               />
               <OverlaySlider
+                label="Height"
+                valueText={`${overlay.height}px`}
+                min={110}
+                max={340}
+                step={10}
+                value={overlay.height}
+                onChange={(height) => setOverlay({ height })}
+              />
+              <OverlaySlider
                 label="Font Size"
                 valueText={`${overlay.fontSizePx}px`}
                 min={18}
-                max={42}
+                max={46}
                 step={1}
                 value={overlay.fontSizePx}
                 onChange={(fontSizePx) => setOverlay({ fontSizePx })}
@@ -245,6 +333,18 @@ export const OverlaySettingsPage: React.FC = () => {
     </div>
   );
 };
+
+const ShortcutRow: React.FC<{ label: string; keys: string }> = ({
+  label,
+  keys,
+}) => (
+  <div className="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-white/[0.03] border border-white/[0.06]">
+    <span className="text-zinc-400">{label}</span>
+    <kbd className="font-mono-time text-[10px] px-1.5 py-0.5 rounded bg-white/10 text-zinc-200">
+      {keys}
+    </kbd>
+  </div>
+);
 
 const ToggleOption: React.FC<{
   icon: React.ReactNode;
