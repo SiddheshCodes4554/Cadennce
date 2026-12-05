@@ -12,6 +12,8 @@ import {
   emitOverlaySyncState,
   isTauriRuntime,
 } from "@/services/overlay/overlayBridge";
+import { exitNativeFullscreen } from "@/services/immersive/immersiveService";
+import { isEditableElement } from "@/hooks/useImmersiveMode";
 import { HomePage } from "@/pages/HomePage";
 import { LyricsStudioPage } from "@/pages/LyricsStudioPage";
 import { AnimationGalleryPage } from "@/pages/AnimationGalleryPage";
@@ -24,6 +26,7 @@ import type { OverlayConfig } from "@/types";
 export const App: React.FC = () => {
   usePlaybackTimer();
   const activeRoute = useNavigationStore((s) => s.activeRoute);
+  const setRoute = useNavigationStore((s) => s.setRoute);
   const track = usePlayerStore((s) => s.track);
   const lyrics = usePlayerStore((s) => s.lyrics);
   const status = usePlayerStore((s) => s.status);
@@ -42,6 +45,26 @@ export const App: React.FC = () => {
     initProvider();
     initOverlayFromBackend();
   }, [initProvider, initOverlayFromBackend]);
+
+  // Ensure fullscreen is always exited when not in Immersive Mode
+  useEffect(() => {
+    if (activeRoute !== "immersive") {
+      void exitNativeFullscreen();
+    }
+  }, [activeRoute]);
+
+  // F11 toggles Immersive Mode anywhere in the app
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "F11" && !isEditableElement(e.target)) {
+        e.preventDefault();
+        const cur = useNavigationStore.getState().activeRoute;
+        setRoute(cur === "immersive" ? "home" : "immersive");
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [setRoute]);
 
   // Listen for native global shortcut events & overlay config changes
   useEffect(() => {
@@ -160,7 +183,7 @@ export const App: React.FC = () => {
         style={{ background: track.secondaryColor }}
       />
 
-      <TitleBar />
+      {activeRoute !== "immersive" && <TitleBar />}
       <div className="flex-1 flex min-h-0 overflow-hidden relative z-10">
         {activeRoute !== "immersive" && <Sidebar />}
         <main className="flex-1 min-w-0 overflow-hidden relative">

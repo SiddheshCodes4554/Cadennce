@@ -1,16 +1,30 @@
-import React, { useEffect, useState } from "react";
-import { ArrowLeft, Play, Pause, SkipBack, SkipForward } from "lucide-react";
+import React, { useCallback } from "react";
 import { usePlayerStore } from "@/stores/playerStore";
 import { useSettingsStore } from "@/stores/settingsStore";
 import { useNavigationStore } from "@/stores/navigationStore";
 import { AlbumArtwork } from "@/components/ui/AlbumArtwork";
 import { LyricStage } from "@/components/lyrics/LyricStage";
+import { ANIMATION_STYLE_META } from "@/components/lyrics/types";
+import { ImmersiveBackground } from "@/components/immersive/ImmersiveBackground";
+import { ImmersiveHeader } from "@/components/immersive/ImmersiveHeader";
+import { ImmersiveControls } from "@/components/immersive/ImmersiveControls";
+import { useImmersiveMode } from "@/hooks/useImmersiveMode";
 import type { ImmersiveComposition } from "@/types";
+
+const COMPOSITION_ORDER: ImmersiveComposition[] = [
+  "split",
+  "centered",
+  "minimal",
+];
 
 export const ImmersiveModePage: React.FC = () => {
   const track = usePlayerStore((s) => s.track);
   const status = usePlayerStore((s) => s.status);
   const lyrics = usePlayerStore((s) => s.lyrics);
+  const lyricsStatus = usePlayerStore((s) => s.lyricsStatus);
+  const connectionStatus = usePlayerStore((s) => s.connectionStatus);
+  const connectionReason = usePlayerStore((s) => s.connectionReason);
+  const controls = usePlayerStore((s) => s.controls);
   const positionMs = usePlayerStore((s) => s.positionMs);
   const togglePlay = usePlayerStore((s) => s.togglePlay);
   const nextTrack = usePlayerStore((s) => s.nextTrack);
@@ -18,82 +32,111 @@ export const ImmersiveModePage: React.FC = () => {
   const seek = usePlayerStore((s) => s.seek);
 
   const animationConfig = useSettingsStore((s) => s.animationConfig);
+  const setStyle = useSettingsStore((s) => s.setStyle);
   const composition = useSettingsStore((s) => s.immersiveComposition);
   const setComposition = useSettingsStore((s) => s.setImmersiveComposition);
   const setRoute = useNavigationStore((s) => s.setRoute);
 
-  const [now, setNow] = useState(() => new Date());
+  const handleExit = useCallback(() => {
+    setRoute("home");
+  }, [setRoute]);
 
-  useEffect(() => {
-    const id = setInterval(() => setNow(new Date()), 1000);
-    return () => clearInterval(id);
-  }, []);
+  const handleSeekBy = useCallback(
+    (deltaMs: number) => {
+      if (!controls.seek) return;
+      const cur = usePlayerStore.getState().positionMs;
+      seek(cur + deltaMs);
+    },
+    [controls.seek, seek]
+  );
 
-  const timeString = now.toLocaleTimeString([], {
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-  const dateString = now.toLocaleDateString([], {
-    weekday: "long",
-    month: "long",
-    day: "numeric",
-  });
+  const handleNextStyle = useCallback(() => {
+    const idx = ANIMATION_STYLE_META.findIndex(
+      (s) => s.id === animationConfig.style
+    );
+    const next = ANIMATION_STYLE_META[(idx + 1) % ANIMATION_STYLE_META.length];
+    setStyle(next.id);
+  }, [animationConfig.style, setStyle]);
+
+  const handleNextComposition = useCallback(() => {
+    const idx = COMPOSITION_ORDER.indexOf(composition);
+    setComposition(COMPOSITION_ORDER[(idx + 1) % COMPOSITION_ORDER.length]);
+  }, [composition, setComposition]);
+
+  const { controlsVisible, revealControls, onInteractStart, onInteractEnd } =
+    useImmersiveMode({
+      onExit: handleExit,
+      onTogglePlay: togglePlay,
+      onSeekBy: handleSeekBy,
+      onNextStyle: handleNextStyle,
+      onNextComposition: handleNextComposition,
+    });
+
+  const activeStyleName =
+    ANIMATION_STYLE_META.find((s) => s.id === animationConfig.style)?.name ??
+    "Word Explosion";
+
+  const isPlaying = status === "playing";
+
+  const renderLyricsOrState = (fontSizePx: number, alignment: "left" | "center") => {
+    if (connectionStatus !== "connected") {
+      return (
+        <div className="text-center max-w-md mx-auto space-y-2">
+          <p className="text-base font-medium text-zinc-200">
+            {connectionStatus === "unavailable"
+              ? "Native Windows Runtime Required"
+              : "Waiting for Music Playback"}
+          </p>
+          <p className="text-xs text-zinc-400 leading-relaxed">
+            {connectionReason}
+          </p>
+        </div>
+      );
+    }
+
+    if (lyricsStatus === "loading") {
+      return (
+        <p className="text-sm text-zinc-400 animate-pulse text-center">
+          Searching LRCLIB for synchronized lyrics...
+        </p>
+      );
+    }
+
+    return (
+      <LyricStage
+        lyrics={lyrics}
+        positionMs={positionMs}
+        isPlaying={isPlaying}
+        config={{
+          ...animationConfig,
+          fontSizePx,
+          alignment,
+        }}
+        onSeekLine={controls.seek ? seek : undefined}
+      />
+    );
+  };
 
   return (
-    <div className="relative h-full w-full overflow-y-auto flex flex-col justify-between p-6 sm:p-8 lg:p-12">
-      {/* Dynamic album-art-driven atmospheric background */}
-      <div
-        className="pointer-events-none absolute -top-24 -left-24 w-[720px] h-[720px] rounded-full opacity-30 blur-[150px] transition-all duration-1000"
-        style={{ background: track.accentColor }}
+    <div
+      onMouseMove={revealControls}
+      onClick={revealControls}
+      className={`relative h-full w-full overflow-y-auto flex flex-col justify-between p-6 sm:p-8 lg:p-12 ${
+        controlsVisible ? "cursor-default" : "cursor-none"
+      }`}
+    >
+      <ImmersiveBackground track={track} isPlaying={isPlaying} />
+
+      <ImmersiveHeader
+        visible={controlsVisible}
+        composition={composition}
+        timingPrecision={lyrics?.timingPrecision}
+        sourceLabel={track.sourceLabel}
+        onChangeComposition={setComposition}
+        onExit={handleExit}
+        onInteractStart={onInteractStart}
+        onInteractEnd={onInteractEnd}
       />
-      <div
-        className="pointer-events-none absolute -bottom-24 -right-24 w-[680px] h-[680px] rounded-full opacity-25 blur-[150px] transition-all duration-1000"
-        style={{ background: track.secondaryColor }}
-      />
-
-      {/* Top Bar: Exit + Composition Switcher + Clock */}
-      <div className="relative z-20 flex items-start justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <button
-            type="button"
-            onClick={() => setRoute("home")}
-            className="px-3.5 py-1.5 rounded-full glass-pill text-xs font-medium text-zinc-200 hover:text-white flex items-center gap-1.5 cursor-pointer"
-          >
-            <ArrowLeft className="w-3.5 h-3.5" />
-            Exit
-          </button>
-
-          <div className="hidden sm:flex items-center gap-1 p-1 rounded-full glass-pill">
-            {(
-              [
-                { id: "split", label: "Editorial Split" },
-                { id: "centered", label: "Centered Cover" },
-                { id: "minimal", label: "Pure Atmosphere" },
-              ] as { id: ImmersiveComposition; label: string }[]
-            ).map((comp) => (
-              <button
-                key={comp.id}
-                type="button"
-                onClick={() => setComposition(comp.id)}
-                className={`px-3 py-1 rounded-full text-[11px] font-medium transition-colors cursor-pointer ${
-                  composition === comp.id
-                    ? "bg-white text-zinc-950 font-semibold"
-                    : "text-zinc-400 hover:text-white"
-                }`}
-              >
-                {comp.label}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div className="text-right">
-          <p className="font-mono-time text-3xl sm:text-4xl font-light tracking-tight text-white">
-            {timeString}
-          </p>
-          <p className="text-xs text-zinc-400 mt-0.5">{dateString}</p>
-        </div>
-      </div>
 
       {/* Main Composition */}
       <div className="relative z-10 flex-1 flex items-center justify-center my-4">
@@ -104,7 +147,7 @@ export const ImmersiveModePage: React.FC = () => {
                 <AlbumArtwork
                   track={track}
                   size="lg"
-                  isPlaying={status === "playing"}
+                  isPlaying={isPlaying}
                   showVinyl
                 />
               </div>
@@ -112,48 +155,35 @@ export const ImmersiveModePage: React.FC = () => {
                 {track.title}
               </h2>
               <p className="text-sm lg:text-base text-zinc-400 mt-1">
-                {track.artist} · {track.album}
+                {track.artist}
+                {track.album ? ` · ${track.album}` : ""}
               </p>
             </div>
             <div className="md:col-span-7">
-              <LyricStage
-                lyrics={lyrics}
-                positionMs={positionMs}
-                isPlaying={status === "playing"}
-                config={{
-                  ...animationConfig,
-                  fontSizePx: Math.min(46, animationConfig.fontSizePx + 4),
-                  alignment: "left",
-                }}
-                onSeekLine={seek}
-              />
+              {renderLyricsOrState(
+                Math.min(46, animationConfig.fontSizePx + 4),
+                "left"
+              )}
             </div>
           </div>
         )}
 
         {composition === "centered" && (
-          <div className="w-full max-w-4xl flex flex-col items-center text-center gap-8">
-            <AlbumArtwork
-              track={track}
-              size="lg"
-              isPlaying={status === "playing"}
-            />
+          <div className="w-full max-w-4xl flex flex-col items-center text-center gap-7">
+            <AlbumArtwork track={track} size="lg" isPlaying={isPlaying} />
             <div>
               <h2 className="text-2xl font-display font-bold text-white">
                 {track.title}
               </h2>
-              <p className="text-sm text-zinc-400 mt-0.5">{track.artist}</p>
+              <p className="text-sm text-zinc-400 mt-0.5">
+                {track.artist}
+                {track.album ? ` · ${track.album}` : ""}
+              </p>
             </div>
-            <LyricStage
-              lyrics={lyrics}
-              positionMs={positionMs}
-              config={{
-                ...animationConfig,
-                fontSizePx: Math.min(44, animationConfig.fontSizePx + 4),
-                alignment: "center",
-              }}
-              onSeekLine={seek}
-            />
+            {renderLyricsOrState(
+              Math.min(44, animationConfig.fontSizePx + 4),
+              "center"
+            )}
           </div>
         )}
 
@@ -162,53 +192,30 @@ export const ImmersiveModePage: React.FC = () => {
             <p className="text-xs font-medium uppercase tracking-[0.25em] text-zinc-400">
               {track.title} — {track.artist}
             </p>
-            <LyricStage
-              lyrics={lyrics}
-              positionMs={positionMs}
-              config={{
-                ...animationConfig,
-                fontSizePx: Math.min(54, animationConfig.fontSizePx + 10),
-                alignment: "center",
-              }}
-              onSeekLine={seek}
-            />
+            {renderLyricsOrState(
+              Math.min(54, animationConfig.fontSizePx + 10),
+              "center"
+            )}
           </div>
         )}
       </div>
 
-      {/* Minimal Bottom Controls */}
-      <div className="relative z-20 flex justify-center">
-        <div className="inline-flex items-center gap-4 px-5 py-2.5 rounded-full glass-island">
-          <button
-            type="button"
-            onClick={prevTrack}
-            aria-label="Previous track"
-            className="text-zinc-400 hover:text-white transition-colors cursor-pointer"
-          >
-            <SkipBack className="w-4 h-4" />
-          </button>
-          <button
-            type="button"
-            onClick={togglePlay}
-            aria-label={status === "playing" ? "Pause" : "Play"}
-            className="w-9 h-9 rounded-full bg-white text-zinc-950 flex items-center justify-center hover:scale-105 transition-transform cursor-pointer"
-          >
-            {status === "playing" ? (
-              <Pause className="w-4 h-4 fill-current" />
-            ) : (
-              <Play className="w-4 h-4 fill-current ml-0.5" />
-            )}
-          </button>
-          <button
-            type="button"
-            onClick={nextTrack}
-            aria-label="Next track"
-            className="text-zinc-400 hover:text-white transition-colors cursor-pointer"
-          >
-            <SkipForward className="w-4 h-4" />
-          </button>
-        </div>
-      </div>
+      <ImmersiveControls
+        visible={controlsVisible}
+        status={status}
+        positionMs={positionMs}
+        durationMs={track.durationMs}
+        accentColor={track.accentColor}
+        controls={controls}
+        activeStyleName={activeStyleName}
+        onTogglePlay={togglePlay}
+        onPrevious={prevTrack}
+        onNext={nextTrack}
+        onSeek={seek}
+        onNextStyle={handleNextStyle}
+        onInteractStart={onInteractStart}
+        onInteractEnd={onInteractEnd}
+      />
     </div>
   );
 };
