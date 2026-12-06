@@ -7,6 +7,7 @@ import {
 } from "@/engines/lyrics/timeline";
 import { useSettingsStore } from "@/stores/settingsStore";
 import { resolveStyleId } from "@/components/lyrics/types";
+import { Spindle } from "./Spindle";
 import { Cinema } from "@/components/lyrics/Cinema/Cinema";
 import { KineticPoster } from "@/components/lyrics/KineticPoster/KineticPoster";
 import { InkBloom } from "@/components/lyrics/InkBloom/InkBloom";
@@ -66,6 +67,14 @@ export const LyricStage: React.FC<LyricStageProps> = ({
     instrumentalSettings
   );
 
+  if (lyrics.timingPrecision === "unsynchronized") {
+    return (
+      <div className="mx-auto max-h-36 max-w-2xl space-y-1 overflow-auto px-4 text-center text-sm">
+        {lyrics.lines.map((line) => <p key={line.id}>{line.text}</p>)}
+      </div>
+    );
+  }
+
   if (rawSnapshot.instrumental.isInstrumental) {
     if (instrumentalSettings.behavior === "hide") {
       return null;
@@ -75,11 +84,12 @@ export const LyricStage: React.FC<LyricStageProps> = ({
         <div className="flex flex-col items-center justify-center gap-2 py-8 select-none">
           <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[var(--cad-pill)] border border-[var(--cad-border)] text-xs tracking-widest uppercase text-[var(--cad-muted)]">
             <span
-              className={`w-1.5 h-1.5 rounded-full bg-[var(--cad-accent)] ${
+              className={`w-1.5 h-1.5 rounded-full bg-[var(--cad-accent)] motion-reduce:animate-none ${
                 isPlaying ? "animate-pulse" : ""
               }`}
             />
             <span>Instrumental</span>
+            <i aria-hidden="true" className="interlude-mark" data-style={resolveStyleId(config.style)} />
           </div>
         </div>
       );
@@ -103,6 +113,8 @@ export const LyricStage: React.FC<LyricStageProps> = ({
 
   const renderStyle = () => {
     switch (styleId) {
+      case "spindle":
+        return <Spindle {...props} />;
       case "cinema":
         return <Cinema {...props} />;
       case "kinetic-poster":
@@ -140,7 +152,9 @@ export const LyricStage: React.FC<LyricStageProps> = ({
 
   return (
     <div
-      className={`w-full transition-opacity duration-500 ${
+      data-style={styleId}
+      dir="auto"
+      className={`lyric-stage @container w-full ${
         isDimmedInstrumental ? "opacity-25" : "opacity-100"
       }`}
     >

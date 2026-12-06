@@ -41,7 +41,7 @@ export const MinimalType: React.FC<LyricRendererProps> = ({
               className={`${fontClass} transition-opacity duration-300`}
               style={{
                 color: config.primaryColor,
-                opacity: lit ? 1 : 0.24,
+                opacity: lit ? 1 : 0.62,
               }}
             >
               {word.text}

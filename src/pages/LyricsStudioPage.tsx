@@ -11,6 +11,12 @@ import { StudioCustomizer } from "@/components/lyrics/StudioCustomizer";
 import { formatTimeMs, getActiveLineIndex } from "@/engines/lyrics/timeline";
 import type { LyricStyleId } from "@/types";
 
+const STUDIO_PRESETS = [
+  { name: "Acoustic session", config: { style: "ink-bloom", fontFamily: "editorial", intensity: .55, alignment: "left", environment: "obsidian-grain" } },
+  { name: "Club poster", config: { style: "kinetic-poster", fontFamily: "sans", intensity: 1.15, alignment: "left", environment: "spotlight-noir" } },
+  { name: "Late-night LP", config: { style: "spindle", fontFamily: "editorial", intensity: .75, alignment: "center", environment: "album-ambient" } },
+] as const;
+
 export const LyricsStudioPage: React.FC = () => {
   const [showCustomizer, setShowCustomizer] = useState(false);
   const [showTimeline, setShowTimeline] = useState(false);
@@ -24,6 +30,7 @@ export const LyricsStudioPage: React.FC = () => {
   const selectSampleTrack = usePlayerStore((s) => s.selectSampleTrack);
 
   const animationConfig = useSettingsStore((s) => s.animationConfig);
+  const updateConfig = useSettingsStore((s) => s.updateAnimationConfig);
   const setStyle = useSettingsStore((s) => s.setStyle);
 
   const activeLineIndex = lyrics ? getActiveLineIndex(lyrics.lines, positionMs) : -1;
@@ -38,7 +45,7 @@ export const LyricsStudioPage: React.FC = () => {
         backgroundOpacity={animationConfig.backgroundOpacity}
       />
 
-      {/* Minimal Floating Top Controls */}
+      <header className="studio-heading relative z-10"><h1>Lyrics Studio</h1><span>{track.title} · {track.artist}</span></header>
       <div className="relative z-20 px-7 pt-5 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           <div className="flex items-center gap-1 p-1 rounded-full glass-pill">
@@ -49,8 +56,8 @@ export const LyricsStudioPage: React.FC = () => {
                 onClick={() => selectSampleTrack(idx)}
                 className={`px-3.5 py-1 rounded-full text-xs font-medium transition-all cursor-pointer ${
                   trackIndex === idx
-                    ? "bg-white/[0.14] text-white"
-                    : "text-zinc-400 hover:text-zinc-200"
+                    ? "bg-[var(--cad-text)] text-[var(--cad-ink)]"
+                    : "text-[var(--cad-muted)] hover:text-[var(--cad-text)]"
                 }`}
               >
                 {item.track.title}
@@ -64,6 +71,10 @@ export const LyricsStudioPage: React.FC = () => {
         </div>
 
         <div className="flex items-center gap-2">
+          <select aria-label="Apply a studio preset" className="studio-preset" value="" onChange={e => {
+            const preset = STUDIO_PRESETS.find(p => p.name === e.target.value);
+            if (preset) updateConfig(preset.config);
+          }}><option value="">Presets</option>{STUDIO_PRESETS.map(p => <option key={p.name}>{p.name}</option>)}</select>
           <button
             type="button"
             onClick={() => {
@@ -111,7 +122,7 @@ export const LyricsStudioPage: React.FC = () => {
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.985 }}
             transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
-            className="w-full"
+            className="w-full motion-reduce:!transform-none motion-reduce:!opacity-100"
           >
             <LyricStage
               lyrics={lyrics}
@@ -174,7 +185,7 @@ export const LyricsStudioPage: React.FC = () => {
         </AnimatePresence>
       </div>
 
-      {/* Compact 12-Style Selector Strip */}
+      {/* Animation style selector */}
       <div className="relative z-20 flex justify-center px-6">
         <div className="inline-flex flex-wrap items-center justify-center gap-1 p-1.5 rounded-2xl glass-surface max-w-full">
           {ANIMATION_STYLE_META.map((style) => {

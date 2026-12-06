@@ -35,20 +35,12 @@ export const ImmersiveBackground: React.FC<ImmersiveBackgroundProps> = ({
 
   return (
     <div className="pointer-events-none absolute inset-0 overflow-hidden bg-[#050508]">
-      <div
-        className={`absolute -top-28 -left-24 w-[760px] h-[760px] rounded-full opacity-35 blur-[150px] transition-all duration-1000 ${
-          isPlaying ? "motion-safe:animate-pulse" : ""
-        }`}
-        style={{
-          background: palette.primary,
-          animationDuration: "9s",
-        }}
-      />
-      <div
-        className="absolute -bottom-28 -right-24 w-[700px] h-[700px] rounded-full opacity-28 blur-[150px] transition-all duration-1000"
-        style={{ background: palette.secondary }}
-      />
-      <div className="absolute inset-0 bg-gradient-to-b from-black/20 via-transparent to-black/45" />
+      <div className="immersive-print" style={{
+        "--sleeve-ink": palette.primary, "--sleeve-paper": palette.secondary,
+        animationPlayState: isPlaying ? "running" : "paused"
+      } as React.CSSProperties} />
+      {track.artworkDataUrl && <img className="immersive-cover" src={track.artworkDataUrl} alt="" />}
+      <div className="absolute inset-0 bg-gradient-to-r from-black/60 via-black/35 to-black/60" />
     </div>
   );
 };

@@ -13,7 +13,7 @@ const SIZE_CLASSES: Record<NonNullable<AlbumArtworkProps["size"]>, string> = {
   sm: "w-10 h-10 rounded-xl",
   md: "w-16 h-16 rounded-2xl",
   lg: "w-44 h-44 rounded-[22px]",
-  hero: "w-64 h-64 sm:w-72 sm:h-72 rounded-[28px]",
+  hero: "w-full aspect-square rounded-sm",
 };
 
 export const AlbumArtwork: React.FC<AlbumArtworkProps> = ({
@@ -26,7 +26,7 @@ export const AlbumArtwork: React.FC<AlbumArtworkProps> = ({
   const isLarge = size === "lg" || size === "hero";
 
   return (
-    <div className={`relative inline-flex items-center ${className}`}>
+    <div className={`record-art relative inline-flex items-center ${size === "hero" ? "record-hero" : ""} ${className}`}>
       {showVinyl && isLarge && (
         <div
           className={`absolute -right-10 top-1/2 -translate-y-1/2 rounded-full bg-zinc-950 border border-white/10 shadow-2xl transition-transform duration-700 ${
@@ -56,6 +56,7 @@ export const AlbumArtwork: React.FC<AlbumArtworkProps> = ({
       <div
         className={`relative z-10 overflow-hidden border border-white/15 shadow-[0_28px_70px_rgba(0,0,0,0.65)] ${SIZE_CLASSES[size]}`}
         style={{ background: track.artworkGradient }}
+        data-size={size}
       >
         {track.artworkDataUrl ? (
           <img
@@ -65,14 +66,7 @@ export const AlbumArtwork: React.FC<AlbumArtworkProps> = ({
           />
         ) : (
           <>
-            <div
-              className="absolute -top-1/4 -left-1/4 w-3/4 h-3/4 rounded-full blur-2xl opacity-75 mix-blend-screen"
-              style={{ background: track.accentColor }}
-            />
-            <div
-              className="absolute -bottom-1/4 -right-1/4 w-3/4 h-3/4 rounded-full blur-2xl opacity-60 mix-blend-screen"
-              style={{ background: track.secondaryColor }}
-            />
+            <div className="sleeve-print" aria-hidden="true" style={{ "--sleeve-ink": track.accentColor, "--sleeve-paper": track.secondaryColor } as React.CSSProperties} />
             {isLarge && (
               <div className="absolute inset-0 flex flex-col justify-between p-6 bg-gradient-to-t from-black/55 via-transparent to-white/[0.06]">
                 <div className="flex items-center justify-between text-[10px] font-mono uppercase tracking-[0.2em] text-white/70">

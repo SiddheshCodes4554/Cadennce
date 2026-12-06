@@ -7,6 +7,7 @@ import { AlbumArtwork } from "@/components/ui/AlbumArtwork";
 
 export const MiniPlayerBar: React.FC = () => {
   const track = usePlayerStore((s) => s.track);
+  const connected = usePlayerStore((s) => s.connectionStatus === "connected");
   const status = usePlayerStore((s) => s.status);
   const positionMs = usePlayerStore((s) => s.positionMs);
   const playbackSpeed = usePlayerStore((s) => s.playbackSpeed);
@@ -19,7 +20,7 @@ export const MiniPlayerBar: React.FC = () => {
   const activeRoute = useNavigationStore((s) => s.activeRoute);
   const setRoute = useNavigationStore((s) => s.setRoute);
 
-  if (activeRoute === "immersive") return null;
+  if (activeRoute === "immersive" || !connected) return null;
 
   const progressPct =
     track.durationMs > 0
@@ -37,7 +38,7 @@ export const MiniPlayerBar: React.FC = () => {
       <footer className="pointer-events-auto glass-island rounded-2xl px-4 py-2.5 w-full max-w-[780px] flex items-center justify-between gap-5">
         <button
           type="button"
-          onClick={() => setRoute("home")}
+          onClick={() => setRoute("now-playing")}
           className="flex items-center gap-3 min-w-0 w-[200px] text-left group cursor-pointer"
         >
           <AlbumArtwork
@@ -74,6 +75,7 @@ export const MiniPlayerBar: React.FC = () => {
             <button
               type="button"
               onClick={togglePlay}
+              disabled={status === "playing" ? !controls.pause : !controls.play}
               aria-label={status === "playing" ? "Pause" : "Play"}
               className="w-8 h-8 rounded-full bg-[var(--cad-text)] text-[var(--cad-ink)] flex items-center justify-center hover:scale-105 active:scale-95 transition-transform shadow-sm cursor-pointer"
             >

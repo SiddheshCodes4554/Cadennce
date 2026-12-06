@@ -1,43 +1,57 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Check, Maximize2, SlidersHorizontal, X } from "lucide-react";
 import { ANIMATION_STYLE_META } from "@/components/lyrics/types";
-import { usePlayerStore } from "@/stores/playerStore";
 import { useSettingsStore } from "@/stores/settingsStore";
 import { useNavigationStore } from "@/stores/navigationStore";
 import { LyricStage } from "@/components/lyrics/LyricStage";
-import { parseLrc } from "@/engines/lyrics/lrcParser";
+import { SAMPLE_TRACKS } from "@/services/music/sampleData";
 import type { LyricStyleId } from "@/types";
+
+const PREVIEW_TIMELINE = SAMPLE_TRACKS[0].lyrics;
+const PREVIEW_DURATION_MS = PREVIEW_TIMELINE.lines[2].startTime;
 
 export const AnimationGalleryPage: React.FC = () => {
   const [fullscreenStyle, setFullscreenStyle] = useState<LyricStyleId | null>(
     null
   );
+  const [previewPlaying, setPreviewPlaying] = useState(true);
+  const [previewPositionMs, setPreviewPositionMs] = useState(0);
+  const previewAnchor = useRef({ positionMs: 0, timeMs: 0 });
 
-  const lyrics = usePlayerStore((s) => s.lyrics);
-  const positionMs = usePlayerStore((s) => s.positionMs);
-  const status = usePlayerStore((s) => s.status);
   const animationConfig = useSettingsStore((s) => s.animationConfig);
   const setStyle = useSettingsStore((s) => s.setStyle);
   const setRoute = useNavigationStore((s) => s.setRoute);
 
-  const isPlaying = status === "playing";
-  // Shared 5.2s looping preview clock derived directly from playback positionMs
-  const sharedPreviewPosMs = positionMs % 5200;
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    if (!fullscreenStyle) return;
+    const previous = document.activeElement;
+    const dialog = dialogRef.current;
+    dialog?.showModal();
+    return () => {
+      dialog?.close();
+      if (previous instanceof HTMLElement) previous.focus();
+    };
+  }, [fullscreenStyle]);
 
-  const previewTimelines = useMemo(() => {
-    const map = new Map<LyricStyleId, ReturnType<typeof parseLrc>>();
-    for (const style of ANIMATION_STYLE_META) {
-      map.set(
-        style.id,
-        parseLrc(`[00:00.20] ${style.sampleLyric}`, {
-          trackId: `preview-${style.id}`,
-          durationMs: 5200,
-          provider: "gallery-preview",
-        })
-      );
-    }
-    return map;
-  }, []);
+  useEffect(() => {
+    if (!previewPlaying) return;
+    previewAnchor.current.timeMs = performance.now();
+    const timer = window.setInterval(() => {
+      const anchor = previewAnchor.current;
+      setPreviewPositionMs((anchor.positionMs + performance.now() - anchor.timeMs) % PREVIEW_DURATION_MS);
+    }, 1000 / 30);
+    return () => {
+      window.clearInterval(timer);
+      const anchor = previewAnchor.current;
+      anchor.positionMs = (anchor.positionMs + performance.now() - anchor.timeMs) % PREVIEW_DURATION_MS;
+    };
+  }, [previewPlaying]);
+
+  const seekPreview = (position: number) => {
+    previewAnchor.current = { positionMs: position, timeMs: performance.now() };
+    setPreviewPositionMs(position);
+  };
 
   const handleCustomize = (id: LyricStyleId) => {
     setStyle(id);
@@ -49,34 +63,40 @@ export const AnimationGalleryPage: React.FC = () => {
       <div className="max-w-6xl mx-auto space-y-8">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="text-[11px] font-mono-time uppercase tracking-[0.18em] text-[var(--cad-muted)]">
-              Motion Editions
-            </p>
             <h1 className="text-3xl font-editorial tracking-tight text-[var(--cad-text)] mt-1">
               Animation Gallery
             </h1>
             <p className="text-sm text-[var(--cad-muted)] mt-1">
-              Six new kinetic typography directions alongside four retained classics, driven by a shared timeline.
+              Compare all styles on the same timed sample.
             </p>
           </div>
-          <span className="px-3 py-1 rounded-full text-[11px] font-mono-time glass-pill text-[var(--cad-muted)]">
-            Timing: {lyrics?.timingPrecision ?? "none"}
-          </span>
+          <div className="flex flex-wrap items-center gap-3">
+            <button type="button" className="glass-pill rounded-full px-3 py-1.5 text-sm"
+              onClick={() => {
+                if (previewPlaying) seekPreview(previewPositionMs);
+                setPreviewPlaying(!previewPlaying);
+              }}>
+              {previewPlaying ? "Pause previews" : "Play previews"}
+            </button>
+            <input type="range" aria-label="Seek sample lyrics" className="w-32 accent-[var(--cad-accent)]"
+              min={0} max={PREVIEW_DURATION_MS - 1} value={previewPositionMs}
+              onChange={(e) => seekPreview(e.currentTarget.valueAsNumber)} />
+          </div>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className="proof-gallery grid grid-cols-1 lg:grid-cols-2 gap-6">
           {ANIMATION_STYLE_META.map((style) => {
             const isActive = animationConfig.style === style.id;
-            const previewLyrics = previewTimelines.get(style.id) ?? lyrics;
 
             return (
               <div
                 key={style.id}
+                data-proof={style.id}
                 onClick={() => setStyle(style.id)}
                 role="button"
                 tabIndex={0}
                 onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === " ") setStyle(style.id);
+                  if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); setStyle(style.id); }
                 }}
                 className={`group relative rounded-3xl overflow-hidden border transition-all duration-300 cursor-pointer flex flex-col justify-between min-h-[300px] bg-[var(--cad-surface)] ${
                   isActive
@@ -95,9 +115,6 @@ export const AnimationGalleryPage: React.FC = () => {
                     <span className="font-mono-time text-[10px] tracking-widest text-[var(--cad-muted)]">
                       {style.code} · {style.subtitle.toUpperCase()}
                     </span>
-                    <span className="px-2 py-0.5 rounded-full text-[9px] font-mono-time uppercase bg-[var(--cad-pill)] text-[var(--cad-muted)]">
-                      {style.tag}
-                    </span>
                   </div>
                   <button
                     type="button"
@@ -115,9 +132,9 @@ export const AnimationGalleryPage: React.FC = () => {
                 {/* Live Word-Level Animated Preview */}
                 <div className="relative z-10 flex-1 flex items-center justify-center px-5 py-6 min-h-[180px]">
                   <LyricStage
-                    lyrics={previewLyrics}
-                    positionMs={sharedPreviewPosMs}
-                    isPlaying={isPlaying}
+                    lyrics={PREVIEW_TIMELINE}
+                    positionMs={previewPositionMs}
+                    isPlaying={previewPlaying}
                     config={{
                       ...animationConfig,
                       style: style.id,
@@ -140,7 +157,7 @@ export const AnimationGalleryPage: React.FC = () => {
                         </span>
                       )}
                     </div>
-                    <p className="text-xs text-[var(--cad-muted)] truncate mt-0.5">
+                    <p className="text-xs text-[var(--cad-muted)] mt-0.5">
                       {style.shortDesc}
                     </p>
                     <p className="text-[10px] font-mono-time text-[var(--cad-muted)]/80 mt-1">
@@ -168,7 +185,7 @@ export const AnimationGalleryPage: React.FC = () => {
 
       {/* Fullscreen Style Preview Modal */}
       {fullscreenStyle && (
-        <div className="fixed inset-0 z-50 bg-[var(--cad-ink)]/95 backdrop-blur-2xl flex flex-col justify-between p-8 pb-28">
+        <dialog ref={dialogRef} onCancel={() => setFullscreenStyle(null)} aria-label="Style preview" className="gallery-dialog">
           <div className="flex items-center justify-between">
             <div>
               <span className="text-xs font-mono-time uppercase tracking-widest text-[var(--cad-muted)]">
@@ -188,9 +205,9 @@ export const AnimationGalleryPage: React.FC = () => {
           </div>
           <div className="my-auto">
             <LyricStage
-              lyrics={lyrics}
-              positionMs={positionMs}
-              isPlaying={isPlaying}
+              lyrics={PREVIEW_TIMELINE}
+              positionMs={previewPositionMs}
+              isPlaying={previewPlaying}
               config={{
                 ...animationConfig,
                 style: fullscreenStyle,
@@ -199,7 +216,9 @@ export const AnimationGalleryPage: React.FC = () => {
               }}
             />
           </div>
-          <div className="flex justify-center">
+          <div className="flex flex-wrap gap-4 items-center justify-center">
+            <button type="button" className="glass-pill rounded-full px-4 py-2 text-xs" onClick={() => setPreviewPlaying(v => !v)}>{previewPlaying ? "Pause" : "Play"}</button>
+            <input type="range" aria-label="Seek enlarged preview" min={0} max={PREVIEW_DURATION_MS - 1} value={previewPositionMs} onChange={e => seekPreview(e.currentTarget.valueAsNumber)} />
             <button
               type="button"
               onClick={() => {
@@ -211,7 +230,7 @@ export const AnimationGalleryPage: React.FC = () => {
               Use &amp; Customize in Studio
             </button>
           </div>
-        </div>
+        </dialog>
       )}
     </div>
   );

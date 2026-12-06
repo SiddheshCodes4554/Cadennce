@@ -1,5 +1,7 @@
 export type AppRoute =
   | "home"
+  | "now-playing"
+  | "library"
   | "studio"
   | "gallery"
   | "overlay"
@@ -17,7 +19,8 @@ export type LyricStyleId =
   | "karaoke-pro"
   | "depth-shift"
   | "spotlight"
-  | "minimal-type";
+  | "minimal-type"
+  | "spindle";
 
 export type LyricFontFamily = "sans" | "editorial" | "mono";
 export type LyricFontWeight = 400 | 500 | 600 | 700 | 800;

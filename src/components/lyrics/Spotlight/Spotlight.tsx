@@ -38,10 +38,10 @@ export const Spotlight: React.FC<LyricRendererProps> = ({
               style={{
                 fontSize: `${config.fontSizePx}px`,
                 fontWeight: config.fontWeight,
-                opacity: isActive ? 1 : 0.2,
-                filter: isActive ? "blur(0px)" : "blur(1.4px)",
+                opacity: isActive ? 1 : 0.78,
+                filter: isActive ? "blur(0px)" : "blur(0.45px)",
                 transform: isActive ? "scale(1.08)" : "scale(0.98)",
-                color: isActive ? config.primaryColor : config.inactiveColor,
+                color: isActive ? config.primaryColor : `color-mix(in srgb, ${config.primaryColor} 62%, ${config.inactiveColor})`,
                 textShadow: isActive
                   ? `0 0 ${Math.round(32 * config.intensity)}px ${config.glowColor}`
                   : "none",

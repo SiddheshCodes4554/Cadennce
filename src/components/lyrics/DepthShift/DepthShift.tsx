@@ -34,9 +34,9 @@ export const DepthShift: React.FC<LyricRendererProps> = ({
           const isActive = p > 0 && p < 1;
           const isPast = p >= 1;
 
-          let blurPx = 5.5 * config.intensity;
+          let blurPx = 1.5 * config.intensity;
           let scale = 0.78;
-          let opacity = 0.25;
+          let opacity = 0.78;
           let z = -60;
 
           if (isActive) {
@@ -46,23 +46,23 @@ export const DepthShift: React.FC<LyricRendererProps> = ({
             opacity = 1;
             z = 30 * focus;
           } else if (isPast) {
-            blurPx = 1.6;
+            blurPx = 0.45;
             scale = 0.92;
-            opacity = 0.62;
+            opacity = 0.82;
             z = -15;
           }
 
           return (
             <span
               key={word.id}
-              className={`${fontClass} inline-block will-change-transform transition-all duration-100`}
+              className={`${fontClass} inline-block lyric-motion-word`}
               style={{
                 fontSize: `${config.fontSizePx}px`,
                 fontWeight: config.fontWeight,
                 opacity,
                 filter: `blur(${blurPx.toFixed(1)}px)`,
                 transform: `translate3d(0, 0, ${z}px) scale(${scale})`,
-                color: isActive ? config.primaryColor : config.inactiveColor,
+                color: isActive ? config.primaryColor : `color-mix(in srgb, ${config.primaryColor} 62%, ${config.inactiveColor})`,
                 textShadow: isActive
                   ? `0 0 ${Math.round(20 * config.intensity)}px ${config.glowColor}`
                   : "none",
@@ -76,7 +76,7 @@ export const DepthShift: React.FC<LyricRendererProps> = ({
 
       {upcomingLines[0] && (
         <p
-          className="text-sm blur-[1.5px] opacity-25"
+          className="text-sm opacity-80"
           style={{ color: config.inactiveColor }}
         >
           {upcomingLines[0].text}

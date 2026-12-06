@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { Monitor, Layers, MousePointerClick, Keyboard } from "lucide-react";
 import { useSettingsStore } from "@/stores/settingsStore";
 import { usePlayerStore } from "@/stores/playerStore";
-import { getActiveLineIndex } from "@/engines/lyrics/timeline";
+import { LyricStage } from "@/components/lyrics/LyricStage";
 import { ANIMATION_STYLE_META } from "@/components/lyrics/types";
 import {
   fetchMonitors,
@@ -33,7 +33,7 @@ export const OverlaySettingsPage: React.FC = () => {
 
   const lyrics = usePlayerStore((s) => s.lyrics);
   const positionMs = usePlayerStore((s) => s.positionMs);
-  const track = usePlayerStore((s) => s.track);
+  const playing = usePlayerStore((s) => s.status === "playing");
 
   const [monitors, setMonitors] = useState<MonitorInfo[]>([]);
   const [shortcuts, setShortcuts] = useState<ShortcutConfig | null>(null);
@@ -42,12 +42,6 @@ export const OverlaySettingsPage: React.FC = () => {
     void fetchMonitors().then(setMonitors);
     void fetchShortcutConfig().then(setShortcuts);
   }, []);
-
-  const activeIdx = lyrics ? getActiveLineIndex(lyrics.lines, positionMs) : -1;
-  const activeLine =
-    lyrics && activeIdx >= 0 ? lyrics.lines[activeIdx] : undefined;
-  const nextLine =
-    lyrics && activeIdx >= 0 ? lyrics.lines[activeIdx + 1] : undefined;
 
   return (
     <div className="h-full overflow-y-auto px-8 lg:px-12 pt-8 pb-32">
@@ -99,8 +93,7 @@ export const OverlaySettingsPage: React.FC = () => {
                 <div className="h-2 w-1/2 rounded bg-white/10" />
               </div>
 
-              {overlay.enabled && (
-                <div
+              <div
                   style={{
                     opacity: overlay.opacity,
                     width: `${Math.min(88, Math.round((overlay.width / 960) * 100))}%`,
@@ -114,24 +107,9 @@ export const OverlaySettingsPage: React.FC = () => {
                       : ""
                   }`}
                 >
-                  <p
-                    className="font-display font-semibold text-white leading-snug"
-                    style={{
-                      fontSize: `${Math.max(13, Math.round(overlay.fontSizePx * 0.62))}px`,
-                      textShadow: !overlay.blurBackground
-                        ? "0 2px 12px rgba(0,0,0,0.85)"
-                        : "none",
-                    }}
-                  >
-                    {activeLine?.text ?? track.title}
-                  </p>
-                  {nextLine && (
-                    <p className="text-[11px] text-zinc-400 mt-1 truncate">
-                      {nextLine.text}
-                    </p>
-                  )}
-                </div>
-              )}
+                  <LyricStage lyrics={lyrics} positionMs={positionMs} isPlaying={playing}
+                    config={{ ...animationConfig, alignment: overlay.alignment, fontSizePx: Math.max(13, overlay.fontSizePx * .62) }} />
+              </div>
 
               <div className="absolute bottom-0 inset-x-0 h-8 bg-zinc-950/80 backdrop-blur-xl border-t border-white/[0.08] flex items-center justify-center gap-2.5 px-4">
                 <span className="w-3.5 h-3.5 rounded-sm bg-sky-400/70" />

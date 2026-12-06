@@ -1,7 +1,6 @@
 import React from "react";
-import { motion, AnimatePresence } from "framer-motion";
 import type { LyricRendererProps } from "@/components/lyrics/types";
-import { getWordProgress } from "@/engines/lyrics/timeline";
+import { clamp01, getWordProgress } from "@/engines/lyrics/timeline";
 import {
   getAlignmentClasses,
   getFontFamilyClass,
@@ -24,19 +23,23 @@ export const Cinema: React.FC<LyricRendererProps> = ({
     config.fontFamily === "sans" ? "editorial" : config.fontFamily
   );
 
+  const reveal = activeLine ? clamp01((positionMs - activeLine.startTime) /
+    Math.max(1, config.transitionDurationMs / config.speed)) : 0;
+  const depth = (1 - reveal) ** 2 * config.intensity;
+
   return (
     <div
-      className={`flex flex-col justify-center gap-6 w-full max-w-4xl mx-auto px-4 select-none ${align.container}`}
+      className={`flex flex-col justify-center gap-2 @lg:gap-4 w-full max-w-4xl mx-auto px-4 select-none ${align.container}`}
     >
       {/* Previous line receding into background */}
-      <div className="min-h-[28px] flex items-center">
+      <div className="flex items-center">
         {previousLines.slice(-1).map((line) => (
           <button
             key={line.id}
             type="button"
             onClick={() => onSeekLine?.(line.startTime)}
-            className={`${fontClass} italic text-lg opacity-35 blur-[0.8px] hover:opacity-70 transition-opacity duration-300 cursor-pointer`}
-            style={{ color: config.inactiveColor }}
+            className={`${fontClass} italic text-lg opacity-60 blur-[0.6px] hover:opacity-70 transition-opacity duration-300 cursor-pointer`}
+            style={{ color: config.primaryColor }}
           >
             {line.text}
           </button>
@@ -44,22 +47,16 @@ export const Cinema: React.FC<LyricRendererProps> = ({
       </div>
 
       {/* Active Cinematic Line */}
-      <AnimatePresence mode="wait">
         {activeLine && (
-          <motion.div
+          <div
             key={activeLine.id}
-            initial={{ opacity: 0, y: 10 * config.intensity, filter: "blur(5px)" }}
-            animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-            exit={{ opacity: 0, y: -10 * config.intensity, filter: "blur(5px)" }}
-            transition={{
-              duration: Math.max(0.18, 0.48 / config.speed),
-              ease: [0.22, 1, 0.36, 1],
-            }}
             className={`flex flex-wrap items-baseline ${align.flexJustify}`}
             style={{
               gap: `${config.wordSpacing}em`,
               lineHeight: config.lineSpacing * 0.92,
-              fontSize: `${Math.round(config.fontSizePx * 1.24)}px`,
+              fontSize: `min(${Math.round(config.fontSizePx * 1.34)}px, 11cqi)`,
+              transform: `perspective(520px) translate3d(0, ${depth * 13}px, ${-depth * 44}px) rotateX(${depth * 6}deg)`,
+
               fontWeight: config.fontWeight,
             }}
           >
@@ -71,10 +68,10 @@ export const Cinema: React.FC<LyricRendererProps> = ({
               return (
                 <span
                   key={word.id}
-                  className={`${fontClass} inline-block transition-[color,opacity,text-shadow] duration-150`}
+                  className={`${fontClass} lyric-motion-word inline-block`}
                   style={{
-                    color: lit ? config.primaryColor : config.inactiveColor,
-                    opacity: lit ? 1 : 0.45,
+                    color: lit ? config.primaryColor : `color-mix(in srgb, ${config.primaryColor} 55%, ${config.inactiveColor})`,
+                    opacity: lit ? 1 : 0.88,
                     textShadow: isActive
                       ? `0 0 ${Math.round(16 * config.intensity)}px ${config.glowColor}`
                       : "none",
@@ -84,19 +81,18 @@ export const Cinema: React.FC<LyricRendererProps> = ({
                 </span>
               );
             })}
-          </motion.div>
+          </div>
         )}
-      </AnimatePresence>
 
       {/* Upcoming context line */}
-      <div className="min-h-[28px] flex items-center">
+      <div className="flex items-center">
         {upcomingLines.slice(0, 1).map((line) => (
           <button
             key={line.id}
             type="button"
             onClick={() => onSeekLine?.(line.startTime)}
-            className={`${fontClass} italic text-lg opacity-30 blur-[0.6px] hover:opacity-65 transition-opacity duration-300 cursor-pointer`}
-            style={{ color: config.inactiveColor }}
+            className={`${fontClass} italic text-lg opacity-50 blur-[0.4px] hover:opacity-65 transition-opacity duration-300 cursor-pointer`}
+            style={{ color: config.primaryColor }}
           >
             {line.text}
           </button>

@@ -19,8 +19,8 @@ async function withTauriWindow(
 }
 
 export const TitleBar: React.FC = () => {
-  const isSampleData = usePlayerStore((s) => s.track.isSampleData);
-  const sourceLabel = usePlayerStore((s) => s.track.sourceLabel);
+  const isSampleData = usePlayerStore((s) => s.providerMode === "simulator");
+  const sourceLabel = usePlayerStore((s) => s.connectionStatus === "connected" ? s.track.sourceLabel : "Windows Media");
 
   return (
     <header

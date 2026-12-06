@@ -33,36 +33,46 @@ export const InkBloom: React.FC<LyricRendererProps> = ({
       <div
         className={`flex flex-wrap items-baseline ${align.flexJustify}`}
         style={{
-          gap: `${Math.max(0.32, config.wordSpacing * 1.15)}em`,
+          columnGap: config.fontSizePx * config.wordSpacing,
           lineHeight: config.lineSpacing,
         }}
       >
-        {activeLine.words.map((word) => {
+        {activeLine.words.map((word, index) => {
           const p = getWordProgress(word, positionMs);
           const started = positionMs >= word.startTime;
           const bloom = started ? easeOutCubic(clamp01(p * 1.7)) : 0;
-          const trackingEm = (1 - bloom) * 0.14 * config.intensity;
+          const trackingEm = (1 - bloom) * 0.07 * config.intensity;
           const scale = started ? 0.93 + 0.07 * bloom : 0.93;
 
           return (
             <span
               key={word.id}
-              className={`${fontClass} inline-block will-change-transform transition-[color] duration-200`}
+              className={`${fontClass} lyric-motion-word relative inline-block`}
               style={{
-                fontSize: `${Math.round(config.fontSizePx * 1.08)}px`,
+                fontSize: `min(${Math.round(config.fontSizePx * (index === 0 ? 1.75 : 1.08))}px, 14cqi)`,
+                fontStyle: index === 0 ? "italic" : "normal",
                 fontWeight: config.fontWeight,
-                letterSpacing: `${trackingEm.toFixed(3)}em`,
-                transform: `scale(${scale.toFixed(3)})`,
-                opacity: started ? 0.25 + 0.75 * bloom : 0.2,
+                letterSpacing: "0.01em",
+                transform: `scale(${scale.toFixed(3)}) skewX(${trackingEm * -30}deg)`,
+                opacity: started ? 0.55 + 0.45 * bloom : .86,
+                filter: `blur(${started ? (1 - bloom) * 2.6 * config.intensity : 0}px)`,
                 color:
                   p > 0 && p < 1
                     ? config.glowColor
                     : started
                     ? config.primaryColor
-                    : config.inactiveColor,
+                    : `color-mix(in srgb, ${config.primaryColor} 52%, ${config.inactiveColor})`,
               }}
             >
               {word.text}
+              {p > 0 && p < 1 && (
+                <span aria-hidden className="lyric-motion-decoration pointer-events-none absolute inset-0" style={{
+                  color: config.glowColor,
+                  opacity: (1 - bloom) * 0.65,
+                  transform: `scale(${1 + bloom * 0.22 * config.intensity})`,
+                  filter: `blur(${1 + bloom * 5}px)`,
+                }}>{word.text}</span>
+              )}
             </span>
           );
         })}
@@ -72,7 +82,7 @@ export const InkBloom: React.FC<LyricRendererProps> = ({
         <button
           type="button"
           onClick={() => onSeekLine?.(upcomingLines[0].startTime)}
-          className={`${fontClass} italic text-base opacity-30 hover:opacity-60 transition-opacity cursor-pointer`}
+          className={`${fontClass} italic text-base opacity-75 hover:opacity-60 transition-opacity cursor-pointer`}
           style={{ color: config.inactiveColor }}
         >
           {upcomingLines[0].text}

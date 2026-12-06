@@ -1,5 +1,5 @@
 import React, { useEffect } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import { MotionConfig } from "framer-motion";
 import { TitleBar } from "@/components/ui/TitleBar";
 import { Sidebar } from "@/components/ui/Sidebar";
 import { MiniPlayerBar } from "@/components/player/MiniPlayerBar";
@@ -132,6 +132,25 @@ export const App: React.FC = () => {
     });
   }, [connectionStatus, track, lyrics, status, playbackSpeed, animationConfig]);
 
+  // A paused seek changes position without changing the playback status.
+  useEffect(() => {
+    if (!isTauriRuntime()) return;
+    return usePlayerStore.subscribe((p, previous) => {
+      if (p.status === "playing" || p.status !== previous.status ||
+          p.positionMs === previous.positionMs) return;
+
+      void emitOverlaySyncState({
+        connectionStatus: p.connectionStatus,
+        track: p.track,
+        lyrics: p.lyrics,
+        status: p.status,
+        positionMs: p.positionMs,
+        playbackSpeed: p.playbackSpeed,
+        animationConfig: useSettingsStore.getState().animationConfig,
+      });
+    });
+  }, []);
+
   // Lightweight 400ms position heartbeat while playing so overlay stays locked
   useEffect(() => {
     if (!isTauriRuntime() || status !== "playing") return;
@@ -155,6 +174,10 @@ export const App: React.FC = () => {
     switch (activeRoute) {
       case "home":
         return <HomePage />;
+      case "now-playing":
+        return <HomePage view="now-playing" />;
+      case "library":
+        return <HomePage view="library" />;
       case "studio":
         return <LyricsStudioPage />;
       case "gallery":
@@ -173,36 +196,16 @@ export const App: React.FC = () => {
   };
 
   return (
-    <div className="relative h-screen w-screen flex flex-col bg-[var(--cad-ink)] text-[var(--cad-text)] overflow-hidden transition-colors duration-300">
-      <div
-        className="pointer-events-none fixed -top-40 right-0 w-[640px] h-[500px] rounded-full opacity-[0.09] blur-[150px] transition-all duration-1000"
-        style={{ background: track.accentColor }}
-      />
-      <div
-        className="pointer-events-none fixed -bottom-40 left-20 w-[520px] h-[400px] rounded-full opacity-[0.07] blur-[140px] transition-all duration-1000"
-        style={{ background: track.secondaryColor }}
-      />
-
+    <MotionConfig reducedMotion="user"><div className="relative h-screen w-screen flex flex-col bg-[var(--cad-ink)] text-[var(--cad-text)] overflow-hidden">
       {activeRoute !== "immersive" && <TitleBar />}
       <div className="flex-1 flex min-h-0 overflow-hidden relative z-10">
         {activeRoute !== "immersive" && <Sidebar />}
-        <main className="flex-1 min-w-0 overflow-hidden relative">
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={activeRoute}
-              initial={{ opacity: 0, y: 6 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -6 }}
-              transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-              className="h-full w-full"
-            >
-              {renderPage()}
-            </motion.div>
-          </AnimatePresence>
+        <main data-page={activeRoute} className="flex-1 min-w-0 overflow-hidden relative">
+          <div key={activeRoute} className="page-entry h-full w-full">{renderPage()}</div>
         </main>
       </div>
       <MiniPlayerBar />
-    </div>
+    </div></MotionConfig>
   );
 };
 

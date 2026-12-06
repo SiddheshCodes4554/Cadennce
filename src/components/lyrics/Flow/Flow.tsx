@@ -14,7 +14,6 @@ import {
 export const Flow: React.FC<LyricRendererProps> = ({
   snapshot,
   positionMs,
-  isPlaying,
   config,
 }) => {
   const { activeLine } = snapshot;
@@ -22,7 +21,8 @@ export const Flow: React.FC<LyricRendererProps> = ({
   const fontClass = getFontFamilyClass(config.fontFamily);
   if (!activeLine) return null;
 
-  const phase = isPlaying ? positionMs * 0.0022 * config.speed : 0;
+  const phase = positionMs * 0.0022 * config.speed;
+  const phraseWave = Math.sin(snapshot.lineProgress * Math.PI);
 
   return (
     <div
@@ -32,9 +32,12 @@ export const Flow: React.FC<LyricRendererProps> = ({
       <svg
         aria-hidden
         viewBox="0 0 600 140"
-        className="pointer-events-none absolute inset-0 w-full h-full opacity-20 motion-reduce:hidden"
+        className="lyric-motion-decoration pointer-events-none absolute inset-0 w-full h-full opacity-35"
         preserveAspectRatio="none"
       >
+        {Array.from({ length: 6 }, (_, lane) => <path key={lane}
+          d={`M 0 ${36 + lane * 9} Q 170 ${-15 + lane * 13 + Math.sin(phase) * 22} 335 ${64 + lane * 5} T 600 ${35 + lane * 10}`}
+          fill="none" stroke={config.glowColor} strokeOpacity={.4 + lane * .06} strokeWidth=".9" />)}
         <path
           d={`M 0 75 Q 150 ${40 + Math.sin(phase) * 18} 300 72 T 600 ${70 + Math.cos(phase * 0.8) * 16}`}
           fill="none"
@@ -53,22 +56,23 @@ export const Flow: React.FC<LyricRendererProps> = ({
       <div
         className={`relative z-10 flex flex-wrap items-baseline ${align.flexJustify}`}
         style={{
-          gap: `${Math.max(0.36, config.wordSpacing * 1.25)}em`,
+          columnGap: config.fontSizePx * config.wordSpacing,
           lineHeight: config.lineSpacing,
         }}
       >
         {activeLine.words.map((word, idx) => {
           const p = getWordProgress(word, positionMs);
           const isActive = p > 0 && p < 1;
-          const waveY = Math.sin(phase + idx * 0.7) * 5 * config.intensity;
+          const envelope = isActive ? Math.sin(p * Math.PI) : 0;
+          const waveY = (Math.sin(phase - idx * 0.72) * 7 * phraseWave - envelope * 7) * config.intensity;
           const stretchX = isActive
-            ? 1 + Math.sin(p * Math.PI) * 0.09 * config.intensity
+            ? 1 + envelope * 0.16 * config.intensity
             : 1;
 
           return (
             <span
               key={word.id}
-              className={`${fontClass} inline-block will-change-transform motion-reduce:!transform-none transition-[color,opacity] duration-150`}
+              className={`${fontClass} lyric-motion-word inline-block`}
               style={{
                 fontSize: `${config.fontSizePx}px`,
                 fontWeight: config.fontWeight,
@@ -77,8 +81,8 @@ export const Flow: React.FC<LyricRendererProps> = ({
                   ? config.glowColor
                   : p >= 1
                   ? config.primaryColor
-                  : config.inactiveColor,
-                opacity: p > 0 ? 1 : 0.35,
+                  : `color-mix(in srgb, ${config.primaryColor} 52%, ${config.inactiveColor})`,
+                opacity: p > 0 ? 1 : .86,
               }}
             >
               {word.text}

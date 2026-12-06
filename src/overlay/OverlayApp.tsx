@@ -175,7 +175,7 @@ export const OverlayApp: React.FC = () => {
       )}
 
       {/* Main Lyrics Stage */}
-      <div className="relative z-20 pointer-events-none w-full">
+      <div className="overlay-words relative z-20 pointer-events-none w-full">
         {!hasSession && overlay.noSessionBehavior === "idle" ? (
           <div className="text-center space-y-1">
             <p className="text-sm font-medium text-zinc-200">

@@ -7,7 +7,7 @@ export function getFontFamilyClass(family: LyricFontFamily): string {
     case "mono":
       return "font-mono";
     default:
-      return "font-display";
+      return "font-sans";
   }
 }
 

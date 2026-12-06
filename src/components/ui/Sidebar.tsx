@@ -1,6 +1,8 @@
 import React from "react";
 import {
   Disc3,
+  Library,
+  AudioLines,
   Sparkles,
   LayoutGrid,
   Layers,
@@ -22,6 +24,8 @@ interface NavItem {
 
 const PRIMARY_NAV: NavItem[] = [
   { id: "home", label: "Listening", icon: Disc3 },
+  { id: "now-playing", label: "Now Playing", icon: AudioLines },
+  { id: "library", label: "Library", icon: Library },
   { id: "studio", label: "Lyrics Studio", icon: Sparkles },
   { id: "gallery", label: "Animation Gallery", icon: LayoutGrid },
   { id: "immersive", label: "Immersive Mode", icon: Maximize2 },
@@ -48,7 +52,8 @@ export const Sidebar: React.FC = () => {
         key={item.id}
         type="button"
         onClick={() => setRoute(item.id)}
-        title={collapsed ? item.label : undefined}
+        aria-label={item.label}
+        title={item.label}
         aria-current={isActive ? "page" : undefined}
         className={`group relative w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-[13px] font-medium transition-colors cursor-pointer ${
           isActive
