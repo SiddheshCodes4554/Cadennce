@@ -3,6 +3,7 @@ export type AppRoute =
   | "now-playing"
   | "library"
   | "studio"
+  | "lyrics-lab"
   | "gallery"
   | "overlay"
   | "immersive"
@@ -94,6 +95,7 @@ export interface LyricWord {
   startTime: number; // ms
   endTime: number; // ms
   isEstimated: boolean;
+  endEstimated?: boolean;
   /** Heuristic emphasis weight (0.5 - 1.5) for expressive typography */
   emphasis?: number;
 }
@@ -114,6 +116,9 @@ export interface LyricLine {
   isInstrumental?: boolean;
   words: LyricWord[];
   translation?: LyricTranslation;
+  singer?: string;
+  background?: boolean;
+  romanization?: string;
 }
 
 export interface LyricsTimeline {

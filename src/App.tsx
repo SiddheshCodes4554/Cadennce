@@ -16,6 +16,7 @@ import { exitNativeFullscreen } from "@/services/immersive/immersiveService";
 import { isEditableElement } from "@/hooks/useImmersiveMode";
 import { HomePage } from "@/pages/HomePage";
 import { LyricsStudioPage } from "@/pages/LyricsStudioPage";
+import { LyricsLabPage } from "@/pages/LyricsLabPage";
 import { AnimationGalleryPage } from "@/pages/AnimationGalleryPage";
 import { OverlaySettingsPage } from "@/pages/OverlaySettingsPage";
 import { ImmersiveModePage } from "@/pages/ImmersiveModePage";
@@ -180,6 +181,8 @@ export const App: React.FC = () => {
         return <HomePage view="library" />;
       case "studio":
         return <LyricsStudioPage />;
+      case "lyrics-lab":
+        return <LyricsLabPage />;
       case "gallery":
         return <AnimationGalleryPage />;
       case "overlay":

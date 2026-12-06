@@ -170,15 +170,22 @@ export function parseLrc(
   }
 
   if (syncedEntries.length === 0) {
+    // Keep the source precision, but give plain lyrics a seekable presentation clock.
+    const weights = plainLines.map(text => Math.max(1, tokenizeLyricText(text).length));
+    const totalWeight = weights.reduce((sum, weight) => sum + weight, 0);
+    let elapsedWeight = 0;
     const fallbackLines: LyricLine[] = plainLines.map((text, idx) => {
       const id = `${trackId}-u-${idx}`;
+      const startTime = Math.round(durationMs * elapsedWeight / totalWeight);
+      elapsedWeight += weights[idx];
+      const endTime = Math.round(durationMs * elapsedWeight / totalWeight);
       return {
         id,
-        startTime: 0,
-        endTime: durationMs,
+        startTime,
+        endTime,
         text,
         isInstrumental: isInstrumentalMarker(text),
-        words: buildEstimatedWords(id, text, 0, durationMs),
+        words: buildEstimatedWords(id, text, startTime, endTime),
       };
     });
 

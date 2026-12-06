@@ -123,7 +123,7 @@ export function getTimelineSnapshot(
   instrumentalOpts: InstrumentalDetectionOptions = DEFAULT_INSTRUMENTAL_OPTS
 ): TimelineSnapshot {
   const { lines, timingPrecision, duration } = timeline;
-  if (lines.length === 0 || timingPrecision === "unsynchronized") {
+  if (lines.length === 0) {
     return {
       activeLineIndex: lines.length > 0 ? 0 : -1,
       activeLine: lines[0] ?? null,

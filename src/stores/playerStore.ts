@@ -3,7 +3,7 @@ import { SAMPLE_TRACKS } from "@/services/music/sampleData";
 import { DevelopmentSampleProvider } from "@/services/music/sampleProvider";
 import { WindowsGsmtcProvider } from "@/services/music/windowsProvider";
 import type { PlaybackSnapshot, Unsubscribe } from "@/services/music/provider";
-import { fetchLyricsForTrack } from "@/services/lyrics/lrclibProvider";
+import { searchLyrics } from "@/services/lyrics/search";
 import { useLibraryStore } from "@/stores/libraryStore";
 import type {
   ConnectionStatus,
@@ -44,7 +44,6 @@ const sampleProvider = new DevelopmentSampleProvider();
 const windowsProvider = new WindowsGsmtcProvider();
 
 let activeUnsubscribe: Unsubscribe | null = null;
-let lyricsRequestToken = 0;
 
 interface PlayerState {
   providerMode: MusicProviderMode;
@@ -92,6 +91,7 @@ const nowPerf = () =>
   typeof performance !== "undefined" ? performance.now() : Date.now();
 
 export const usePlayerStore = create<PlayerState>((set, get) => {
+  let lyricsRequest: AbortController | undefined;
   const handleSnapshot = (snap: PlaybackSnapshot) => {
     const prev = get();
     const incomingTrack = snap.track;
@@ -119,6 +119,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
     }
 
     if (!incomingTrack) {
+      lyricsRequest?.abort();
       set({
         connectionStatus: snap.connectionStatus,
         connectionReason: snap.connectionReason,
@@ -130,6 +131,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
         anchorPerfMs: perfNow,
         lyrics: null,
         lyricsStatus: "idle",
+        lyricsError: undefined,
       });
       return;
     }
@@ -151,12 +153,19 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
       anchorPerfMs: perfNow,
     });
 
-    if (trackChanged) {
+    const identityChanged = trackChanged
+      || incomingTrack.title !== prev.track.title
+      || incomingTrack.artist !== prev.track.artist
+      || incomingTrack.album !== prev.track.album
+      || incomingTrack.durationMs !== prev.track.durationMs;
+    if (identityChanged || prev.lyricsStatus === "idle") {
       useLibraryStore.getState().recordPlayed(incomingTrack);
-      const token = ++lyricsRequestToken;
+      lyricsRequest?.abort();
+      const request = new AbortController();
+      lyricsRequest = request;
       set({ lyricsStatus: "loading", lyricsError: undefined, lyrics: null });
-      void fetchLyricsForTrack(incomingTrack).then((res) => {
-        if (token !== lyricsRequestToken || get().providerMode !== "windows") {
+      void searchLyrics(incomingTrack, { signal: request.signal }).then((res) => {
+        if (request.signal.aborted || get().providerMode !== "windows") {
           return;
         }
         set({
@@ -164,11 +173,17 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
           lyrics: res.timeline,
           lyricsError: res.errorMessage,
         });
+      }).catch(() => {
+        if (!request.signal.aborted) {
+          set({ lyricsStatus: "error", lyrics: null, lyricsError: "Lyrics lookup failed." });
+        }
       });
     }
   };
 
   const attachProvider = (mode: MusicProviderMode) => {
+    lyricsRequest?.abort();
+    if (mode === "windows") set({ lyricsStatus: "idle", lyrics: null });
     activeUnsubscribe?.();
     activeUnsubscribe = null;
     const provider = mode === "windows" ? windowsProvider : sampleProvider;

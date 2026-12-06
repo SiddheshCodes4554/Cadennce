@@ -339,6 +339,10 @@ mod win_impl {
     }
 }
 
+pub fn sample_default_session() -> MediaSessionSnapshot {
+    win_impl::capture_snapshot(None)
+}
+
 pub async fn get_snapshot(state: &Arc<GsmtcState>) -> MediaSessionSnapshot {
     let pref = state.preferred_app_id.read().await.clone();
     let snapshot = tokio::task::spawn_blocking(move || win_impl::capture_snapshot(pref.as_deref()))

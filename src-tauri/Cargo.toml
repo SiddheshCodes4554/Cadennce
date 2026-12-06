@@ -1,5 +1,6 @@
 [package]
 name = "cadennce"
+default-run = "cadennce"
 version = "0.1.0"
 description = "Cadennce — Feel every word. See every beat. Open-source Windows desktop music & synchronized lyrics experience."
 authors = ["Cadennce Contributors"]
@@ -29,4 +30,9 @@ windows = { version = "0.59", features = [
     "Foundation_Collections",
     "Media_Control",
     "Storage_Streams",
+    "Win32_Media_Audio",
+    "Win32_System_Com",
+    "Win32_System_Com_StructuredStorage",
+    "Win32_System_Variant",
+    "Win32_System_Performance",
 ] }

@@ -67,14 +67,6 @@ export const LyricStage: React.FC<LyricStageProps> = ({
     instrumentalSettings
   );
 
-  if (lyrics.timingPrecision === "unsynchronized") {
-    return (
-      <div className="mx-auto max-h-36 max-w-2xl space-y-1 overflow-auto px-4 text-center text-sm">
-        {lyrics.lines.map((line) => <p key={line.id}>{line.text}</p>)}
-      </div>
-    );
-  }
-
   if (rawSnapshot.instrumental.isInstrumental) {
     if (instrumentalSettings.behavior === "hide") {
       return null;
@@ -159,6 +151,9 @@ export const LyricStage: React.FC<LyricStageProps> = ({
       }`}
     >
       {renderStyle()}
+      {lyrics.timingPrecision === "unsynchronized" && (
+        <p className="mt-2 text-center text-xs text-[var(--cad-muted)]">Estimated lyric timing</p>
+      )}
 
       {showBilingualSubline && translation && (
         <div

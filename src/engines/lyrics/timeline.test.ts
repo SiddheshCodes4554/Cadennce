@@ -48,6 +48,11 @@ describe("Enhanced LRC Parser", () => {
     const timeline = parseLrc(raw, { trackId: "t3", durationMs: 20_000 });
     expect(timeline.timingPrecision).toBe("unsynchronized");
     expect(timeline.lines).toHaveLength(2);
+    expect(timeline.lines[0].startTime).toBe(0);
+    expect(timeline.lines[0].endTime).toBe(timeline.lines[1].startTime);
+    expect(timeline.lines[1].endTime).toBe(20_000);
+    expect(getTimelineSnapshot(timeline, 15_000).activeLineIndex).toBe(1);
+    expect(getTimelineSnapshot(timeline, 500).activeWord?.text).toBe("First");
   });
 });
 

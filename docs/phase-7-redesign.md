@@ -22,7 +22,7 @@ Studio adds a title, track identification and three starting presets to the prev
 | Spotlight | Retains isolated emphasis with a readable field of surrounding words. |
 | Minimal Type | Retains a quiet, typographic composition with stronger upcoming text. |
 
-Spindle is new in this continuation. Six existing compositions had in-progress changes when work resumed. Those changes were retained and extended. Existing style IDs and the legacy alias map remain available. Unknown styles resolve to Cinema. Instrumental behavior honors the existing hide, dim and indicator settings. The indicator uses a printed linear or circular mark. Line-only LRC continues through the parser’s estimated word timing. Untimed lyrics remain readable as a text list.
+Spindle is new in this continuation. Six existing compositions had in-progress changes when work resumed. Those changes were retained and extended. Existing style IDs and the legacy alias map remain available. Unknown styles resolve to Cinema. Instrumental behavior honors the existing hide, dim and indicator settings. The indicator uses a printed linear or circular mark. Line-only LRC continues through the parser’s estimated word timing. For plain lyrics, the parser distributes lines across the track duration by word count, then estimates word times within each line. All styles use these playback positions and display an estimated-timing label.
 
 ## Implementation map
 

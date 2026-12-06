@@ -44,7 +44,8 @@ export function isCacheEntryFresh(entry: CachedLyricsEntry, now = Date.now()): b
 }
 
 export async function getCachedLyrics(
-  cacheKey: string
+  cacheKey: string,
+  allowStale = false
 ): Promise<CachedLyricsEntry | null> {
   try {
     if (isTauriRuntime()) {
@@ -52,7 +53,7 @@ export async function getCachedLyrics(
       const rec = await invoke<CachedLyricsEntry | null>("cache_get_lyrics", {
         cacheKey,
       });
-      if (rec && isCacheEntryFresh(rec)) return rec;
+      if (rec && (allowStale || isCacheEntryFresh(rec))) return rec;
       return null;
     }
 
@@ -60,8 +61,7 @@ export async function getCachedLyrics(
       const raw = localStorage.getItem(STORAGE_PREFIX + cacheKey);
       if (!raw) return null;
       const parsed = JSON.parse(raw) as CachedLyricsEntry;
-      if (isCacheEntryFresh(parsed)) return parsed;
-      localStorage.removeItem(STORAGE_PREFIX + cacheKey);
+      if (allowStale || isCacheEntryFresh(parsed)) return parsed;
     }
   } catch {
     // Cache read errors should never break lyrics retrieval

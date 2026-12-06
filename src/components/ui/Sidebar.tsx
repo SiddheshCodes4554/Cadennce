@@ -1,6 +1,7 @@
 import React from "react";
 import {
   Disc3,
+  FlaskConical,
   Library,
   AudioLines,
   Sparkles,
@@ -32,6 +33,7 @@ const PRIMARY_NAV: NavItem[] = [
 ];
 
 const SECONDARY_NAV: NavItem[] = [
+  { id: "lyrics-lab", label: "Lyrics Lab", icon: FlaskConical },
   { id: "overlay", label: "Desktop Overlay", icon: Layers },
   { id: "themes", label: "Appearance", icon: Palette },
   { id: "settings", label: "Settings", icon: Settings },
