@@ -35,6 +35,7 @@ export const LyricsStudioPage: React.FC = () => {
 
   const activeLineIndex = lyrics ? getActiveLineIndex(lyrics.lines, positionMs) : -1;
   const isPlaying = status === "playing";
+  const canSeek = usePlayerStore((s) => s.controls.seek);
 
   return (
     <div className="relative h-full w-full flex flex-col overflow-hidden pb-28">
@@ -186,6 +187,15 @@ export const LyricsStudioPage: React.FC = () => {
       </div>
 
       {/* Animation style selector */}
+      {lyrics && canSeek && track.durationMs > 0 && (
+        <label className="relative z-20 mx-auto mb-2 flex w-2/3 items-center gap-3 text-xs text-[var(--cad-muted)]">
+          <span>{formatTimeMs(positionMs)}</span>
+          <input type="range" aria-label="Scrub Studio lyrics" min={0} max={track.durationMs} step={20}
+            value={Math.min(positionMs, track.durationMs)} onChange={event => seek(event.currentTarget.valueAsNumber)}
+            className="min-w-0 flex-1 accent-[var(--cad-accent)]" />
+          <span>{formatTimeMs(track.durationMs)}</span>
+        </label>
+      )}
       <div className="relative z-20 flex justify-center px-6">
         <div className="inline-flex flex-wrap items-center justify-center gap-1 p-1.5 rounded-2xl glass-surface max-w-full">
           {ANIMATION_STYLE_META.map((style) => {

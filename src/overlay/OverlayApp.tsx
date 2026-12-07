@@ -116,14 +116,15 @@ export const OverlayApp: React.FC = () => {
     fontSizePx: overlay.fontSizePx,
     alignment: overlay.alignment,
   };
+  const backing = !overlay.blurBackground || animConfig.style === "floating-glass" ? "bg-transparent"
+    : animConfig.style === "kinetic-editorial" ? "overlay-kinetic-backing"
+    : "rounded-3xl bg-zinc-950/55 backdrop-blur-2xl border border-white/[0.12] shadow-2xl";
 
   return (
     <div
       style={{ opacity: overlay.opacity }}
       className={`group relative h-screen w-screen overflow-hidden flex flex-col justify-center px-6 py-4 select-none transition-colors duration-200 ${
-        overlay.blurBackground
-          ? "rounded-3xl bg-zinc-950/55 backdrop-blur-2xl border border-white/[0.12] shadow-2xl"
-          : "bg-transparent"
+        backing
       }`}
     >
       {/* Draggable surface in Normal mode */}
@@ -191,6 +192,8 @@ export const OverlayApp: React.FC = () => {
             positionMs={localPosMs}
             isPlaying={sync?.status === "playing"}
             config={animConfig}
+            compact
+            transparent={!overlay.blurBackground}
           />
         )}
       </div>

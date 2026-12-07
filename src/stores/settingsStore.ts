@@ -38,6 +38,24 @@ export const DEFAULT_ANIMATION_CONFIG: AnimationConfig = {
   alignment: "center",
 };
 
+const STYLE_STORAGE_KEY = "cadennce:lyric_style";
+
+export function loadLyricStyle(): LyricStyleId {
+  try {
+    return resolveStyleId(localStorage.getItem(STYLE_STORAGE_KEY) ?? DEFAULT_ANIMATION_CONFIG.style);
+  } catch {
+    return DEFAULT_ANIMATION_CONFIG.style;
+  }
+}
+
+function saveLyricStyle(style: LyricStyleId) {
+  try {
+    localStorage.setItem(STYLE_STORAGE_KEY, style);
+  } catch {
+    // Storage is optional in private browsing and non-browser environments.
+  }
+}
+
 interface SettingsState {
   themeId: string;
   customAccent: string | null;
@@ -66,7 +84,7 @@ export const useSettingsStore = create<SettingsState>((set, get) => {
   themeId: initialThemeId,
   customAccent: initialAccent,
   immersiveComposition: "split",
-  animationConfig: DEFAULT_ANIMATION_CONFIG,
+  animationConfig: { ...DEFAULT_ANIMATION_CONFIG, style: loadLyricStyle() },
   overlay: {
     enabled: false,
     alwaysOnTop: true,
@@ -126,13 +144,16 @@ export const useSettingsStore = create<SettingsState>((set, get) => {
   },
   setImmersiveComposition: (immersiveComposition) =>
     set({ immersiveComposition }),
-  setStyle: (style) =>
-    set((s) => ({
-      animationConfig: { ...s.animationConfig, style: resolveStyleId(style) },
-    })),
-  updateAnimationConfig: (patch) =>
-    set((s) => ({ animationConfig: { ...s.animationConfig, ...patch } })),
-  resetAnimationConfig: () => set({ animationConfig: DEFAULT_ANIMATION_CONFIG }),
+  setStyle: (style) => get().updateAnimationConfig({ style }),
+  updateAnimationConfig: (patch) => {
+    if (patch.style) {
+      const style = resolveStyleId(patch.style);
+      saveLyricStyle(style);
+      patch = { ...patch, style };
+    }
+    set((s) => ({ animationConfig: { ...s.animationConfig, ...patch } }));
+  },
+  resetAnimationConfig: () => get().updateAnimationConfig(DEFAULT_ANIMATION_CONFIG),
   initOverlayFromBackend: () => {
     void fetchOverlayConfig().then((cfg) => {
       if (cfg) set({ overlay: cfg });

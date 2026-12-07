@@ -35,25 +35,37 @@ export function buildEstimatedWords(
   endTime: number
 ): LyricWord[] {
   const tokens = tokenizeLyricText(text);
-  if (tokens.length === 0) return [];
+  if (tokens.length === 0 || endTime <= startTime) return [];
 
-  const totalSpan = Math.max(80, endTime - startTime);
-  const weights = tokens.map((t) => Math.max(1.5, Array.from(t).length));
-  const totalWeight = weights.reduce((acc, w) => acc + w, 0);
+  const totalSpan = Math.max(0, endTime - startTime);
+  const average = totalSpan / tokens.length;
+  const minimum = Math.min(95, average);
+  const maximum = Math.max(1500, average);
+  const weights = tokens.map(token =>
+    Math.min(10, Math.max(1.5, Array.from(token.replace(/[^\p{L}\p{N}\p{M}]/gu, "")).length)) +
+    (/[.!?।…]$/.test(token) ? 2.5 : /[,;:]$/.test(token) ? 1 : 0)
+  );
+  const bounded = (weight: number, scale: number) => Math.min(maximum, Math.max(minimum, weight * scale));
+  let low = 0;
+  let high = maximum / weights.reduce((smallest, weight) => Math.min(smallest, weight), Infinity);
+  for (let pass = 0; pass < 24; pass++) {
+    const middle = (low + high) / 2;
+    const duration = weights.reduce((sum, weight) => sum + bounded(weight, middle), 0);
+    if (duration > totalSpan) high = middle;
+    else low = middle;
+  }
 
   let cursor = startTime;
   return tokens.map((token, idx) => {
-    const slice = (weights[idx] / totalWeight) * totalSpan;
-    const wStart = Math.round(cursor);
-    const wEnd =
-      idx === tokens.length - 1 ? endTime : Math.round(cursor + slice);
-    cursor += slice;
+    const wStart = Math.min(endTime, cursor);
+    cursor += bounded(weights[idx], low);
+    const wEnd = idx === tokens.length - 1 ? endTime : Math.min(endTime, cursor);
 
     return {
       id: `${lineId}-w-${idx}`,
       text: token,
       startTime: wStart,
-      endTime: Math.max(wStart + 20, wEnd),
+      endTime: wEnd,
       isEstimated: true,
       emphasis: computeWordEmphasis(token),
     };

@@ -1,4 +1,5 @@
 import { parseLrc } from "@/engines/lyrics/lrcParser";
+import { CINEMATIC_SAMPLE, CINEMATIC_SAMPLE_DURATION_MS } from "./cinematicSample";
 import type { LyricsTimeline, TrackMetadata } from "@/types";
 
 export interface SampleTrackEntry {
@@ -108,5 +109,21 @@ export const SAMPLE_TRACKS: SampleTrackEntry[] = [
       durationMs: 28000,
       provider: "Bilingual Enhanced LRC (Dev Sample)",
     }),
+  },
+  {
+    track: {
+      id: CINEMATIC_SAMPLE.trackId,
+      title: "Cinematic comparison",
+      artist: "Cadennce",
+      album: "Lyrics Studio",
+      year: "",
+      durationMs: CINEMATIC_SAMPLE_DURATION_MS,
+      artworkGradient: "linear-gradient(145deg,#1e2129,#586b84)",
+      accentColor: "#b5c9d9",
+      secondaryColor: "#4e6380",
+      sourceLabel: "Dev Simulator",
+      isSampleData: true,
+    },
+    lyrics: CINEMATIC_SAMPLE,
   },
 ];

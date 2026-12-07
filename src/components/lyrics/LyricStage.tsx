@@ -18,6 +18,9 @@ import { KaraokePro } from "@/components/lyrics/KaraokePro/KaraokePro";
 import { DepthShift } from "@/components/lyrics/DepthShift/DepthShift";
 import { Spotlight } from "@/components/lyrics/Spotlight/Spotlight";
 import { MinimalType } from "@/components/lyrics/MinimalType/MinimalType";
+import { KineticEditorial } from "./KineticEditorial";
+import { FloatingGlass } from "./FloatingGlass";
+import "./cinematic.css";
 
 interface LyricStageProps {
   lyrics: LyricsTimeline | null;
@@ -25,6 +28,8 @@ interface LyricStageProps {
   isPlaying?: boolean;
   config: AnimationConfig;
   onSeekLine?: (startTime: number) => void;
+  compact?: boolean;
+  transparent?: boolean;
 }
 
 function buildTranslatedSnapshot(snapshot: TimelineSnapshot): TimelineSnapshot {
@@ -37,6 +42,7 @@ function buildTranslatedSnapshot(snapshot: TimelineSnapshot): TimelineSnapshot {
       text: tr.text,
       words: tr.words,
     },
+    timingPrecision: tr.timingPrecision,
   };
 }
 
@@ -46,6 +52,8 @@ export const LyricStage: React.FC<LyricStageProps> = ({
   isPlaying = true,
   config,
   onSeekLine,
+  compact = false,
+  transparent = false,
 }) => {
   const instrumentalSettings = useSettingsStore(
     (s) => s.general.instrumental
@@ -99,12 +107,17 @@ export const LyricStage: React.FC<LyricStageProps> = ({
     isPlaying,
     config,
     onSeekLine,
+    compact,
   };
 
   const styleId = resolveStyleId(config.style);
 
   const renderStyle = () => {
     switch (styleId) {
+      case "kinetic-editorial":
+        return <KineticEditorial {...props} />;
+      case "floating-glass":
+        return <FloatingGlass {...props} />;
       case "spindle":
         return <Spindle {...props} />;
       case "cinema":
@@ -145,6 +158,8 @@ export const LyricStage: React.FC<LyricStageProps> = ({
   return (
     <div
       data-style={styleId}
+      data-compact={compact || undefined}
+      data-transparent={transparent || undefined}
       dir="auto"
       className={`lyric-stage @container w-full ${
         isDimmedInstrumental ? "opacity-25" : "opacity-100"

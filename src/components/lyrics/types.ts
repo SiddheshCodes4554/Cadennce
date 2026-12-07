@@ -7,6 +7,7 @@ export interface LyricRendererProps {
   isPlaying: boolean;
   config: AnimationConfig;
   onSeekLine?: (startTime: number) => void;
+  compact?: boolean;
 }
 
 export type StyleControlGroup =
@@ -46,6 +47,20 @@ export function resolveStyleId(id: string): LyricStyleId {
 }
 
 export const ANIMATION_STYLE_META: StyleMeta[] = [
+  {
+    id: "kinetic-editorial", code: "12", name: "Kinetic Editorial",
+    subtitle: "Expressive title sequence",
+    shortDesc: "Ivory lettering cuts from isolated whispers to cropped, monumental type across a charcoal spotlight.",
+    mood: "Rhythmic, dramatic", tag: "New Direction", atmosphere: "#201c19",
+    relevantControls: ["typography", "motion"],
+  },
+  {
+    id: "floating-glass", code: "13", name: "Floating Glass",
+    subtitle: "Lyrics above the clouds",
+    shortDesc: "A drifting cloudscape carries translucent panels that bring each lyric into focus.",
+    mood: "Dreamy, reflective", tag: "New Direction", atmosphere: "#273e56",
+    relevantControls: ["typography", "motion"],
+  },
   {
     id: "cinema",
     code: "01",

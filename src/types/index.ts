@@ -11,6 +11,8 @@ export type AppRoute =
   | "settings";
 
 export type LyricStyleId =
+  | "kinetic-editorial"
+  | "floating-glass"
   | "cinema"
   | "kinetic-poster"
   | "ink-bloom"

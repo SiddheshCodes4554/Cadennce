@@ -4,6 +4,7 @@ import { useSettingsStore } from "@/stores/settingsStore";
 import { useNavigationStore } from "@/stores/navigationStore";
 import { AlbumArtwork } from "@/components/ui/AlbumArtwork";
 import { LyricStage } from "@/components/lyrics/LyricStage";
+import { isCinematicStyle } from "@/components/lyrics/cinematicCue";
 import { ANIMATION_STYLE_META } from "@/components/lyrics/types";
 import { ImmersiveBackground } from "@/components/immersive/ImmersiveBackground";
 import { ImmersiveHeader } from "@/components/immersive/ImmersiveHeader";
@@ -121,11 +122,11 @@ export const ImmersiveModePage: React.FC = () => {
     <div
       onMouseMove={revealControls}
       onClick={revealControls}
-      className={`relative h-full w-full overflow-y-auto flex flex-col justify-between p-6 sm:p-8 lg:p-12 ${
+      className={`relative grid h-full w-full grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden p-4 sm:p-6 lg:px-12 lg:py-8 ${
         controlsVisible ? "cursor-default" : "cursor-none"
       }`}
     >
-      <ImmersiveBackground track={track} isPlaying={isPlaying} />
+      {!isCinematicStyle(animationConfig.style) && <ImmersiveBackground track={track} isPlaying={isPlaying} />}
 
       <ImmersiveHeader
         visible={controlsVisible}
@@ -139,8 +140,13 @@ export const ImmersiveModePage: React.FC = () => {
       />
 
       {/* Main Composition */}
-      <div className="relative z-10 flex-1 flex items-center justify-center my-4">
-        {composition === "split" && (
+      <div data-immersive-stage className="relative z-10 my-2 min-h-0 overflow-y-auto">
+        <div className="flex min-h-full items-center justify-center">
+        {isCinematicStyle(animationConfig.style) ? (
+          <div className="cinematic-immersive-stage w-full">
+            {renderLyricsOrState(animationConfig.fontSizePx, composition === "split" ? "left" : "center")}
+          </div>
+        ) : composition === "split" && (
           <div className="w-full max-w-6xl grid grid-cols-1 md:grid-cols-12 gap-8 lg:gap-10 items-center">
             <div className="md:col-span-5 flex flex-col items-center md:items-start text-center md:text-left">
               <div className="mb-6 pr-6">
@@ -168,7 +174,7 @@ export const ImmersiveModePage: React.FC = () => {
           </div>
         )}
 
-        {composition === "centered" && (
+        {!isCinematicStyle(animationConfig.style) && composition === "centered" && (
           <div className="w-full max-w-4xl flex flex-col items-center text-center gap-7">
             <AlbumArtwork track={track} size="lg" isPlaying={isPlaying} />
             <div>
@@ -187,7 +193,7 @@ export const ImmersiveModePage: React.FC = () => {
           </div>
         )}
 
-        {composition === "minimal" && (
+        {!isCinematicStyle(animationConfig.style) && composition === "minimal" && (
           <div className="w-full max-w-4xl flex flex-col items-center text-center gap-8">
             <p className="text-xs font-medium uppercase tracking-[0.25em] text-zinc-400">
               {track.title} — {track.artist}
@@ -198,8 +204,10 @@ export const ImmersiveModePage: React.FC = () => {
             )}
           </div>
         )}
+        </div>
       </div>
 
+      <div data-immersive-transport className="relative z-20 pt-2">
       <ImmersiveControls
         visible={controlsVisible}
         status={status}
@@ -216,6 +224,7 @@ export const ImmersiveModePage: React.FC = () => {
         onInteractStart={onInteractStart}
         onInteractEnd={onInteractEnd}
       />
+      </div>
     </div>
   );
 };

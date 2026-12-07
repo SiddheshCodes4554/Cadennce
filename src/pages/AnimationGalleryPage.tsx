@@ -6,9 +6,12 @@ import { useNavigationStore } from "@/stores/navigationStore";
 import { LyricStage } from "@/components/lyrics/LyricStage";
 import { SAMPLE_TRACKS } from "@/services/music/sampleData";
 import type { LyricStyleId } from "@/types";
+import { CINEMATIC_SAMPLE, CINEMATIC_SAMPLE_DURATION_MS } from "@/services/music/cinematicSample";
+import { isCinematicStyle } from "@/components/lyrics/cinematicCue";
 
 const PREVIEW_TIMELINE = SAMPLE_TRACKS[0].lyrics;
-const PREVIEW_DURATION_MS = PREVIEW_TIMELINE.lines[2].startTime;
+const PREVIEW_DURATION_MS = CINEMATIC_SAMPLE_DURATION_MS;
+const previewFor = (style: LyricStyleId) => isCinematicStyle(style) ? CINEMATIC_SAMPLE : PREVIEW_TIMELINE;
 
 export const AnimationGalleryPage: React.FC = () => {
   const [fullscreenStyle, setFullscreenStyle] = useState<LyricStyleId | null>(
@@ -38,6 +41,7 @@ export const AnimationGalleryPage: React.FC = () => {
     if (!previewPlaying) return;
     previewAnchor.current.timeMs = performance.now();
     const timer = window.setInterval(() => {
+      if (document.hidden) return;
       const anchor = previewAnchor.current;
       setPreviewPositionMs((anchor.positionMs + performance.now() - anchor.timeMs) % PREVIEW_DURATION_MS);
     }, 1000 / 30);
@@ -67,7 +71,7 @@ export const AnimationGalleryPage: React.FC = () => {
               Animation Gallery
             </h1>
             <p className="text-sm text-[var(--cad-muted)] mt-1">
-              Compare all styles on the same timed sample.
+              Preview each style with timed lyrics.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-3">
@@ -132,7 +136,7 @@ export const AnimationGalleryPage: React.FC = () => {
                 {/* Live Word-Level Animated Preview */}
                 <div className="relative z-10 flex-1 flex items-center justify-center px-5 py-6 min-h-[180px]">
                   <LyricStage
-                    lyrics={PREVIEW_TIMELINE}
+                    lyrics={previewFor(style.id)}
                     positionMs={previewPositionMs}
                     isPlaying={previewPlaying}
                     config={{
@@ -205,7 +209,7 @@ export const AnimationGalleryPage: React.FC = () => {
           </div>
           <div className="my-auto">
             <LyricStage
-              lyrics={PREVIEW_TIMELINE}
+              lyrics={previewFor(fullscreenStyle)}
               positionMs={previewPositionMs}
               isPlaying={previewPlaying}
               config={{

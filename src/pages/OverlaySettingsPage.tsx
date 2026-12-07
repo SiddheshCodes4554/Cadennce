@@ -102,12 +102,13 @@ export const OverlaySettingsPage: React.FC = () => {
                   className={`absolute transition-all duration-300 px-5 py-3.5 rounded-2xl ${
                     POSITION_CLASSES[overlay.positionPreset]
                   } ${
-                    overlay.blurBackground
-                      ? "bg-black/45 backdrop-blur-xl border border-white/[0.12] shadow-2xl"
-                      : ""
+                    !overlay.blurBackground || animationConfig.style === "floating-glass" ? ""
+                      : animationConfig.style === "kinetic-editorial" ? "overlay-kinetic-backing"
+                      : "bg-black/45 backdrop-blur-xl border border-white/[0.12] shadow-2xl"
                   }`}
                 >
                   <LyricStage lyrics={lyrics} positionMs={positionMs} isPlaying={playing}
+                    compact transparent={!overlay.blurBackground}
                     config={{ ...animationConfig, alignment: overlay.alignment, fontSizePx: Math.max(13, overlay.fontSizePx * .62) }} />
               </div>
 
