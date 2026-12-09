@@ -11,6 +11,9 @@ export type AppRoute =
   | "settings";
 
 export type LyricStyleId =
+  | "line-focus"
+  | "karaoke"
+  | "editorial"
   | "kinetic-editorial"
   | "floating-glass"
   | "cinema"

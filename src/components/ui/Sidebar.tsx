@@ -1,6 +1,5 @@
 import React from "react";
 import {
-  Disc3,
   FlaskConical,
   Library,
   AudioLines,
@@ -24,7 +23,6 @@ interface NavItem {
 }
 
 const PRIMARY_NAV: NavItem[] = [
-  { id: "home", label: "Listening", icon: Disc3 },
   { id: "now-playing", label: "Now Playing", icon: AudioLines },
   { id: "library", label: "Library", icon: Library },
   { id: "studio", label: "Lyrics Studio", icon: Sparkles },
@@ -47,7 +45,7 @@ export const Sidebar: React.FC = () => {
 
   const renderItem = (item: NavItem) => {
     const Icon = item.icon;
-    const isActive = activeRoute === item.id;
+    const isActive = activeRoute === item.id || activeRoute === "home" && item.id === "now-playing";
 
     return (
       <button
@@ -97,7 +95,7 @@ export const Sidebar: React.FC = () => {
         <div className="space-y-1">{SECONDARY_NAV.map(renderItem)}</div>
       </div>
 
-      <div className="p-2.5 border-t border-[var(--cad-border)] mb-[76px]">
+      <div className="p-2.5 border-t border-[var(--cad-border)]">
         <button
           type="button"
           onClick={toggleSidebar}

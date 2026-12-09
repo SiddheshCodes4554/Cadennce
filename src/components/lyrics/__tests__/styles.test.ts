@@ -6,10 +6,10 @@ import { buildEstimatedWords, parseLrc } from "@/engines/lyrics/lrcParser";
 import { DEFAULT_ANIMATION_CONFIG, loadLyricStyle, useSettingsStore } from "@/stores/settingsStore";
 import { editorialLayout } from "@/components/lyrics/cinematicCue";
 import { vi } from "vitest";
-import { ANIMATION_STYLE_META, resolveStyleId } from "@/components/lyrics/types";
+import { ANIMATION_STYLE_META, isListeningStyle, LISTENING_STYLES, resolveStyleId } from "@/components/lyrics/types";
 
 describe("Living Lyrics Style Registry & Migration", () => {
-  it.each(ANIMATION_STYLE_META)("animates plain lyrics with $name during playback and seeking", ({ id }) => {
+  it.each(ANIMATION_STYLE_META.filter(style => !isListeningStyle(style.id)))("animates plain lyrics with $name during playback and seeking", ({ id }) => {
     const lyrics = parseLrc("पहला शब्द\nदूसरी पंक्ति", { trackId: "plain", durationMs: 8000 });
     const render = (positionMs: number, isPlaying: boolean) => renderToStaticMarkup(
       createElement(LyricStage, {
@@ -26,12 +26,31 @@ describe("Living Lyrics Style Registry & Migration", () => {
     expect(render(120, true)).toBe(first);
   });
 
-  it("exposes 9 new art directions and 4 retained classics", () => {
+  it("exposes the three listening styles alongside the previous styles", () => {
     const newDirs = ANIMATION_STYLE_META.filter((s) => s.tag === "New Direction");
     const classics = ANIMATION_STYLE_META.filter((s) => s.tag === "Retained Classic");
-    expect(newDirs).toHaveLength(9);
+    expect(newDirs).toHaveLength(12);
     expect(classics).toHaveLength(4);
-    expect(ANIMATION_STYLE_META).toHaveLength(13);
+    expect(ANIMATION_STYLE_META).toHaveLength(16);
+  });
+
+  it.each(LISTENING_STYLES)("shows accurate cue states in %s without estimating words", style => {
+    const options = { trackId: "listening", durationMs: 12000 };
+    const lyrics = parseLrc("[00:00.00]<00:00.00>Stay <00:01.00>here\n[00:05.00]Second line // English subtitle", options);
+    const render = (positionMs: number, timeline = lyrics, compact = false) => renderToStaticMarkup(
+      createElement(LyricStage, { lyrics: timeline, positionMs, isPlaying: false, compact, languageMode: "bilingual", config: { ...DEFAULT_ANIMATION_CONFIG, style } }),
+    );
+    const first = render(1250);
+    expect(first).toContain(`data-precision="${style === "line-focus" ? "line" : "word"}"`);
+    expect(first.includes("data-word-active")).toBe(style !== "line-focus");
+    const second = render(6500, lyrics, true);
+    expect(second).toContain('data-cue="listening-l-1"');
+    expect(second).toContain("English subtitle");
+    expect(second).not.toContain("data-word-active");
+    expect(render(1250)).toBe(first);
+    const unsynced = parseLrc("Verse one\nVerse two", options);
+    expect(render(7000, unsynced)).toBe(render(0, unsynced));
+    expect(render(0, unsynced)).toContain("Unsynced lyrics");
   });
 
   it("persists both selections through the settings store", () => {

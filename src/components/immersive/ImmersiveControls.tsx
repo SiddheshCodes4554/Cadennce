@@ -40,10 +40,10 @@ export const ImmersiveControls: React.FC<ImmersiveControlsProps> = ({
     <div
       onMouseEnter={onInteractStart}
       onMouseLeave={onInteractEnd}
-      className={`relative z-20 flex flex-col items-center gap-3 transition-all duration-300 ${
+      className={`relative z-20 flex flex-col items-center gap-3 transition-opacity duration-300 ${
         visible
-          ? "opacity-100 translate-y-0"
-          : "opacity-0 translate-y-3 pointer-events-none"
+          ? "opacity-100"
+          : "opacity-0 pointer-events-none focus-within:opacity-100 focus-within:pointer-events-auto"
       }`}
     >
       <PlaybackProgress
@@ -54,7 +54,7 @@ export const ImmersiveControls: React.FC<ImmersiveControlsProps> = ({
         onSeek={onSeek}
       />
 
-      <div className="inline-flex items-center gap-3 px-5 py-2 rounded-full glass-island">
+      <div className="listening-immersive-buttons">
         <button
           type="button"
           onClick={onPrevious}
@@ -72,6 +72,7 @@ export const ImmersiveControls: React.FC<ImmersiveControlsProps> = ({
         <button
           type="button"
           onClick={onTogglePlay}
+          disabled={status === "playing" ? !controls.pause : !controls.play}
           aria-label={status === "playing" ? "Pause" : "Play"}
           className="w-9 h-9 rounded-full bg-white text-zinc-950 flex items-center justify-center hover:scale-105 transition-transform cursor-pointer"
         >

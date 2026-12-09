@@ -3,6 +3,7 @@ import ReactDOM from "react-dom/client";
 import App from "./App";
 import { OverlayApp } from "./overlay/OverlayApp";
 import "./index.css";
+import "./listening-ui.css";
 
 const isOverlayWindow =
   typeof window !== "undefined" &&

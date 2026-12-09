@@ -36,6 +36,7 @@ export function resolveImmersiveKeyAction(e: {
 }): ImmersiveKeyAction | null {
   if (isEditableElement(e.target ?? null)) return null;
   if (e.ctrlKey || e.metaKey || e.altKey) return null;
+  if (e.key === " " && e.target && e.target instanceof HTMLElement && e.target.closest("button, a[href]")) return null;
 
   switch (e.key) {
     case "Escape":

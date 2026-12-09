@@ -34,8 +34,8 @@ export const MiniPlayerBar: React.FC = () => {
   };
 
   return (
-    <div className="pointer-events-none fixed bottom-4 left-0 right-0 z-30 flex justify-center px-6">
-      <footer className="pointer-events-auto glass-island rounded-2xl px-4 py-2.5 w-full max-w-[780px] flex items-center justify-between gap-5">
+    <div className="listening-transport">
+      <footer className="listening-transport-inner">
         <button
           type="button"
           onClick={() => setRoute("now-playing")}

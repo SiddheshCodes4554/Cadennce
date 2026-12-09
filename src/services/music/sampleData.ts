@@ -126,4 +126,25 @@ export const SAMPLE_TRACKS: SampleTrackEntry[] = [
     },
     lyrics: CINEMATIC_SAMPLE,
   },
+  {
+    track: {
+      id: "sample-marathi-rain",
+      title: "पहिला पाऊस",
+      artist: "Cadennce",
+      album: "Marathi lyric sample",
+      year: "",
+      durationMs: 20000,
+      artworkGradient: "linear-gradient(145deg, #37437c, #78518b 56%, #e28087)",
+      accentColor: "#ba6596",
+      secondaryColor: "#8c80e0",
+      sourceLabel: "Dev Simulator",
+      isSampleData: true,
+    },
+    lyrics: parseLrc(
+      "[00:00.00]पहिल्या पावसाच्या सरींनी मातीला पुन्हा सुगंध दिला // The first rain brought the scent of the earth back.\n" +
+      "[00:06.00]खिडकीतून दिसणाऱ्या वाटेवर जुन्या आठवणी अलगद उतरल्या // Old memories settled gently on the path outside the window.\n" +
+      "[00:13.00]हळूहळू संध्याकाळी आभाळाला नवा रंग चढला // In the evening, a new color slowly spread across the sky.",
+      { trackId: "sample-marathi-rain", durationMs: 20000, provider: "Marathi line-timed sample" },
+    ),
+  },
 ];

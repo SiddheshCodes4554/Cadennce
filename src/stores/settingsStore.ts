@@ -19,7 +19,7 @@ import type {
 } from "@/types";
 
 export const DEFAULT_ANIMATION_CONFIG: AnimationConfig = {
-  style: "cinema",
+  style: "line-focus",
   fontFamily: "sans",
   fontSizePx: 40,
   fontWeight: 700,

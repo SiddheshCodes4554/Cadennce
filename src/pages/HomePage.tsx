@@ -1,182 +1,28 @@
 import React from "react";
-import {
-  Sparkles,
-  Maximize2,
-  ArrowUpRight,
-  Heart,
-  BookmarkPlus,
-  Trash2,
-} from "lucide-react";
-import { selectDisplayedLyrics, selectEnglishDisplayMode, usePlayerStore } from "@/stores/playerStore";
-import { EnglishLyricsButton } from "@/components/lyrics/EnglishLyricsButton";
-import { useSettingsStore } from "@/stores/settingsStore";
-import { useNavigationStore } from "@/stores/navigationStore";
+import { Heart, Trash2 } from "lucide-react";
+import { NowPlayingScene } from "@/components/player/NowPlayingScene";
+import { usePlayerStore } from "@/stores/playerStore";
 import { useLibraryStore } from "@/stores/libraryStore";
 import { SAMPLE_TRACKS } from "@/services/music/sampleData";
 import { AlbumArtwork } from "@/components/ui/AlbumArtwork";
-import { LyricStage } from "@/components/lyrics/LyricStage";
-import { ANIMATION_STYLE_META } from "@/components/lyrics/types";
-import { formatTimeMs, getActiveLineIndex } from "@/engines/lyrics/timeline";
+import { formatTimeMs } from "@/engines/lyrics/timeline";
 
 export const HomePage: React.FC<{ view?: "home" | "now-playing" | "library" }> = ({ view = "home" }) => {
-  const track = usePlayerStore((s) => s.track);
-  const status = usePlayerStore((s) => s.status);
-  const lyrics = usePlayerStore(selectDisplayedLyrics);
-  const languageMode = usePlayerStore(selectEnglishDisplayMode);
-  const lyricsStatus = usePlayerStore((s) => s.lyricsStatus);
-  const lyricsError = usePlayerStore((s) => s.lyricsError);
-  const connectionStatus = usePlayerStore((s) => s.connectionStatus);
-  const connectionReason = usePlayerStore((s) => s.connectionReason);
-  const positionMs = usePlayerStore((s) => view === "library" ? 0 : s.positionMs);
-  const simulator = usePlayerStore((s) => s.providerMode === "simulator");
-  const selectSample = usePlayerStore((s) => s.selectSampleTrack);
-  const seek = usePlayerStore((s) => s.seek);
-
-  const animationConfig = useSettingsStore((s) => s.animationConfig);
-  const setRoute = useNavigationStore((s) => s.setRoute);
-
-  const history = useLibraryStore((s) => s.history);
-  const favoriteIds = useLibraryStore((s) => s.favoriteIds);
-  const savedMoments = useLibraryStore((s) => s.savedMoments);
-  const toggleFavorite = useLibraryStore((s) => s.toggleFavorite);
-  const saveLyricMoment = useLibraryStore((s) => s.saveLyricMoment);
-  const removeMoment = useLibraryStore((s) => s.removeMoment);
-
-  const isFavorite = favoriteIds.includes(track.id);
-  const activeStyleMeta = ANIMATION_STYLE_META.find(
-    (s) => s.id === animationConfig.style
-  );
-
-  const activeLine =
-    lyrics && lyrics.lines.length > 0
-      ? lyrics.lines[getActiveLineIndex(lyrics.lines, positionMs)]
-      : null;
+  const track = usePlayerStore(state => state.track);
+  const simulator = usePlayerStore(state => state.providerMode === "simulator");
+  const selectSample = usePlayerStore(state => state.selectSampleTrack);
+  const seek = usePlayerStore(state => state.seek);
+  const canSeek = usePlayerStore(state => state.controls.seek);
+  const history = useLibraryStore(state => state.history);
+  const favoriteIds = useLibraryStore(state => state.favoriteIds);
+  const savedMoments = useLibraryStore(state => state.savedMoments);
+  const toggleFavorite = useLibraryStore(state => state.toggleFavorite);
+  const removeMoment = useLibraryStore(state => state.removeMoment);
 
   return (
-    <div className="relative h-full w-full overflow-y-auto px-8 lg:px-14 pt-8 pb-32">
+    <div className="listening-page">
       <div className="listening-spread max-w-6xl mx-auto">
-        <header className="spread-heading"><h1>{view === "library" ? "Library" : view === "now-playing" ? "Now playing" : "Listening room"}</h1><span>{view === "library" ? history.length + " recent tracks" : status === "playing" ? "Playing" : "On deck"}</span></header>
-        {/* Editorial Hero Spread */}
-        {view !== "library" && connectionStatus !== "connected" && <section className="waiting-sleeve">
-          <div className="waiting-record" aria-hidden="true" />
-          <div><h2 className="font-editorial text-4xl">Waiting for music</h2>
-            <p className="text-[var(--cad-muted)] my-3">{connectionReason}</p>
-            <button className="glass-pill px-4 py-2 text-sm" type="button" onClick={() => selectSample(0)}>Play sample lyrics</button>
-          </div>
-        </section>}
-        {view !== "library" && connectionStatus === "connected" && <section className="grid grid-cols-1 md:grid-cols-12 gap-8 lg:gap-14 items-center pt-2">
-          {/* Left: Cover Art & Typographic Metadata */}
-          <div className="md:col-span-5 flex flex-col items-center md:items-start text-center md:text-left">
-            <div className="cover-wrap">
-              <AlbumArtwork
-                track={track}
-                size="hero"
-                isPlaying={status === "playing"}
-
-              />
-            </div>
-
-            <div className="space-y-1.5 max-w-sm">
-              <div className="flex items-center justify-center md:justify-start gap-2 text-[11px] font-mono-time uppercase tracking-[0.16em] text-[var(--cad-muted)]">
-                <span>{track.album || "Single"}</span>
-                {track.year && (
-                  <>
-                    <span>·</span>
-                    <span>{track.year}</span>
-                  </>
-                )}
-              </div>
-
-              <h2 className="text-4xl lg:text-5xl font-editorial tracking-tight text-[var(--cad-text)] leading-[1.06]">
-                {track.title}
-              </h2>
-
-              <p className="text-sm text-[var(--cad-muted)] font-medium">
-                {track.artist}
-              </p>
-            </div>
-
-            <div className="mt-6 flex flex-wrap items-center justify-center md:justify-start gap-2">
-              <button
-                type="button"
-                onClick={() => setRoute("studio")}
-                className="px-3.5 py-1.5 rounded-full glass-pill text-xs font-medium text-[var(--cad-text)] flex items-center gap-1.5 cursor-pointer"
-              >
-                <Sparkles className="w-3.5 h-3.5 text-[var(--cad-accent)]" />
-                <span>{activeStyleMeta?.name ?? "Cinema"}</span>
-                <ArrowUpRight className="w-3 h-3 text-[var(--cad-muted)]" />
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setRoute("immersive")}
-                className="px-3.5 py-1.5 rounded-full glass-pill text-xs font-medium text-[var(--cad-text)] flex items-center gap-1.5 cursor-pointer"
-              >
-                <Maximize2 className="w-3.5 h-3.5" />
-                <span>Immersive</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => toggleFavorite(track.id)}
-                aria-label={isFavorite ? "Remove from favorites" : "Add to favorites"}
-                title={isFavorite ? "Favorited" : "Favorite track"}
-                className={`p-2 rounded-full glass-pill cursor-pointer ${
-                  isFavorite
-                    ? "text-[var(--cad-secondary)]"
-                    : "text-[var(--cad-muted)] hover:text-[var(--cad-text)]"
-                }`}
-              >
-                <Heart
-                  className={`w-3.5 h-3.5 ${isFavorite ? "fill-current" : ""}`}
-                />
-              </button>
-
-              {activeLine && !activeLine.isInstrumental && (
-                <button
-                  type="button"
-                  onClick={() =>
-                    saveLyricMoment(track, activeLine.text, activeLine.startTime)
-                  }
-                  aria-label="Save current lyric moment"
-                  title="Save current lyric moment"
-                  className="p-2 rounded-full glass-pill text-[var(--cad-muted)] hover:text-[var(--cad-text)] cursor-pointer"
-                >
-                  <BookmarkPlus className="w-3.5 h-3.5" />
-                </button>
-              )}
-              <EnglishLyricsButton />
-            </div>
-          </div>
-
-          {/* Right: Live Synchronized Lyrics */}
-          <div className="live-proof md:col-span-7 flex flex-col items-stretch justify-center">
-            <div className="proof-caption"><span>Now playing</span><span>{formatTimeMs(positionMs)} / {formatTimeMs(track.durationMs)}</span></div>
-            {lyricsStatus === "loading" ? (
-              <p className="text-sm text-[var(--cad-muted)] animate-pulse">
-                Searching LRCLIB for synchronized lyrics...
-              </p>
-            ) : lyricsStatus === "error" ? (
-              <p className="text-sm text-rose-400">
-                {lyricsError ?? "Unable to retrieve lyrics."}
-              </p>
-            ) : (
-              <LyricStage
-                lyrics={lyrics}
-                languageMode={languageMode}
-                positionMs={positionMs}
-                isPlaying={status === "playing"}
-                config={{
-                  ...animationConfig,
-                  fontSizePx: Math.min(58, animationConfig.fontSizePx * 1.35),
-                  alignment: "left",
-                }}
-                onSeekLine={seek}
-              />
-            )}
-          </div>
-        </section>}
-
+        {view === "library" ? <header className="spread-heading"><h1>Library</h1></header> : <NowPlayingScene />}
         {/* Editorial Two-Column Listening Log & Saved Moments */}
         {view !== "now-playing" && <section className="pt-8 border-t border-[var(--cad-border)] grid grid-cols-1 md:grid-cols-2 gap-10">
           {/* Recently Played */}
@@ -231,7 +77,7 @@ export const HomePage: React.FC<{ view?: "home" | "now-playing" | "library" }> =
 
             {savedMoments.length === 0 ? (
               <p className="text-xs text-[var(--cad-muted)] py-2">
-                Use the bookmark button above while listening to save a verse.
+                Use the bookmark button in Now Playing to save a lyric.
               </p>
             ) : (
               <ul className="divide-y divide-[var(--cad-border)]">
@@ -245,7 +91,7 @@ export const HomePage: React.FC<{ view?: "home" | "now-playing" | "library" }> =
                       onClick={() => {
                         if (m.trackId === track.id) seek(m.timestampMs);
                       }}
-                      disabled={m.trackId !== track.id}
+                      disabled={m.trackId !== track.id || !canSeek}
                       className="text-left min-w-0 group enabled:cursor-pointer"
                     >
                       <p className="font-editorial italic text-base text-[var(--cad-text)] group-hover:text-[var(--cad-accent)] transition-colors leading-snug">

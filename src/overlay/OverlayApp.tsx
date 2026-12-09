@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { EyeOff, Lock, Sparkles, GripHorizontal } from "lucide-react";
 import { LyricStage } from "@/components/lyrics/LyricStage";
+import { listeningColors } from "@/components/lyrics/ListeningBackdrop";
 import {
   fetchOverlayConfig,
   isTauriRuntime,
@@ -116,16 +117,11 @@ export const OverlayApp: React.FC = () => {
     fontSizePx: overlay.fontSizePx,
     alignment: overlay.alignment,
   };
-  const backing = !overlay.blurBackground || animConfig.style === "floating-glass" ? "bg-transparent"
-    : animConfig.style === "kinetic-editorial" ? "overlay-kinetic-backing"
-    : "rounded-3xl bg-zinc-950/55 backdrop-blur-2xl border border-white/[0.12] shadow-2xl";
-
   return (
     <div
-      style={{ opacity: overlay.opacity }}
-      className={`group relative h-screen w-screen overflow-hidden flex flex-col justify-center px-6 py-4 select-none transition-colors duration-200 ${
-        backing
-      }`}
+      style={{ ...(sync?.track ? listeningColors(sync.track) : {}), opacity: overlay.opacity }}
+      className="group listening-overlay h-screen w-screen select-none"
+      data-backed={overlay.blurBackground || undefined}
     >
       {/* Draggable surface in Normal mode */}
       {!overlay.clickThrough && (
@@ -139,7 +135,7 @@ export const OverlayApp: React.FC = () => {
       {!overlay.clickThrough && overlay.showControls && (
         <div
           data-tauri-no-drag
-          className="absolute top-2.5 right-3 z-30 flex items-center gap-1 px-2 py-1 rounded-full bg-black/65 backdrop-blur-md border border-white/10 opacity-0 group-hover:opacity-100 transition-opacity"
+          className="listening-overlay-actions opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity"
         >
           <span
             data-tauri-drag-region
@@ -176,14 +172,14 @@ export const OverlayApp: React.FC = () => {
       )}
 
       {/* Main Lyrics Stage */}
-      <div className="overlay-words relative z-20 pointer-events-none w-full">
+      <div className="listening-overlay-words overlay-words relative z-20 pointer-events-none w-full" key={sync?.track.id}>
         {!hasSession && overlay.noSessionBehavior === "idle" ? (
           <div className="text-center space-y-1">
             <p className="text-sm font-medium text-zinc-200">
-              Cadennce Overlay Ready
+              Waiting for music
             </p>
             <p className="text-xs text-zinc-400">
-              Play music in Spotify, Apple Music, or your browser
+              Start playback to see lyrics here.
             </p>
           </div>
         ) : (

@@ -5,9 +5,9 @@ import { useSettingsStore } from "@/stores/settingsStore";
 import { useNavigationStore } from "@/stores/navigationStore";
 import { AlbumArtwork } from "@/components/ui/AlbumArtwork";
 import { LyricStage } from "@/components/lyrics/LyricStage";
-import { isCinematicStyle } from "@/components/lyrics/cinematicCue";
+import { ListeningBackdrop, listeningColors } from "@/components/lyrics/ListeningBackdrop";
 import { ANIMATION_STYLE_META } from "@/components/lyrics/types";
-import { ImmersiveBackground } from "@/components/immersive/ImmersiveBackground";
+import { ListeningStylePicker } from "@/components/lyrics/ListeningStylePicker";
 import { ImmersiveHeader } from "@/components/immersive/ImmersiveHeader";
 import { ImmersiveControls } from "@/components/immersive/ImmersiveControls";
 import { useImmersiveMode } from "@/hooks/useImmersiveMode";
@@ -25,6 +25,7 @@ export const ImmersiveModePage: React.FC = () => {
   const lyrics = usePlayerStore(selectDisplayedLyrics);
   const languageMode = usePlayerStore(selectEnglishDisplayMode);
   const lyricsStatus = usePlayerStore((s) => s.lyricsStatus);
+  const lyricsError = usePlayerStore((s) => s.lyricsError);
   const connectionStatus = usePlayerStore((s) => s.connectionStatus);
   const connectionReason = usePlayerStore((s) => s.connectionReason);
   const controls = usePlayerStore((s) => s.controls);
@@ -41,7 +42,7 @@ export const ImmersiveModePage: React.FC = () => {
   const setRoute = useNavigationStore((s) => s.setRoute);
 
   const handleExit = useCallback(() => {
-    setRoute("home");
+    setRoute("now-playing");
   }, [setRoute]);
 
   const handleSeekBy = useCallback(
@@ -81,153 +82,62 @@ export const ImmersiveModePage: React.FC = () => {
 
   const isPlaying = status === "playing";
 
-  const renderLyricsOrState = (fontSizePx: number, alignment: "left" | "center") => {
-    if (connectionStatus !== "connected") {
-      return (
-        <div className="text-center max-w-md mx-auto space-y-2">
-          <p className="text-base font-medium text-zinc-200">
-            {connectionStatus === "unavailable"
-              ? "Native Windows Runtime Required"
-              : "Waiting for Music Playback"}
-          </p>
-          <p className="text-xs text-zinc-400 leading-relaxed">
-            {connectionReason}
-          </p>
-        </div>
-      );
-    }
-
-    if (lyricsStatus === "loading") {
-      return (
-        <p className="text-sm text-zinc-400 animate-pulse text-center">
-          Searching LRCLIB for synchronized lyrics...
-        </p>
-      );
-    }
-
-    return (
-      <LyricStage
-        lyrics={lyrics}
-        languageMode={languageMode}
-        positionMs={positionMs}
-        isPlaying={isPlaying}
-        config={{
-          ...animationConfig,
-          fontSizePx,
-          alignment,
-        }}
-        onSeekLine={controls.seek ? seek : undefined}
-      />
-    );
-  };
+  const connected = connectionStatus === "connected";
 
   return (
-    <div
-      onMouseMove={revealControls}
-      onClick={revealControls}
-      className={`relative grid h-full w-full grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden p-4 sm:p-6 lg:px-12 lg:py-8 ${
-        controlsVisible ? "cursor-default" : "cursor-none"
-      }`}
-    >
-      {!isCinematicStyle(animationConfig.style) && <ImmersiveBackground track={track} isPlaying={isPlaying} />}
-
+    <div className="listening-immersive" data-controls-visible={controlsVisible}
+      data-composition={composition} style={listeningColors(track)}
+      onMouseMove={revealControls} onClick={revealControls} onFocusCapture={revealControls}>
+      <ListeningBackdrop track={track} />
       <ImmersiveHeader
         visible={controlsVisible}
         composition={composition}
         timingPrecision={lyrics?.timingPrecision}
-        sourceLabel={track.sourceLabel}
-        lyricsAction={<EnglishLyricsButton />}
+        sourceLabel={connected ? track.sourceLabel : undefined}
+        lyricsAction={<><ListeningStylePicker /><EnglishLyricsButton /></>}
         onChangeComposition={setComposition}
         onExit={handleExit}
         onInteractStart={onInteractStart}
         onInteractEnd={onInteractEnd}
       />
 
-      {/* Main Composition */}
-      <div data-immersive-stage className="relative z-10 my-2 min-h-0 overflow-y-auto">
-        <div className="flex min-h-full items-center justify-center">
-        {isCinematicStyle(animationConfig.style) ? (
-          <div className="cinematic-immersive-stage w-full">
-            {renderLyricsOrState(animationConfig.fontSizePx, composition === "split" ? "left" : "center")}
-          </div>
-        ) : composition === "split" && (
-          <div className="w-full max-w-6xl grid grid-cols-1 md:grid-cols-12 gap-8 lg:gap-10 items-center">
-            <div className="md:col-span-5 flex flex-col items-center md:items-start text-center md:text-left">
-              <div className="mb-6 pr-6">
-                <AlbumArtwork
-                  track={track}
-                  size="lg"
-                  isPlaying={isPlaying}
-                  showVinyl
-                />
-              </div>
-              <h2 className="text-2xl lg:text-3xl font-display font-bold text-white">
-                {track.title}
-              </h2>
-              <p className="text-sm lg:text-base text-zinc-400 mt-1">
-                {track.artist}
-                {track.album ? ` · ${track.album}` : ""}
-              </p>
+      <div className="listening-immersive-stage" data-immersive-stage>
+        <div className="listening-immersive-composition">
+          {connected && composition !== "minimal" && (
+            <div className="listening-immersive-track">
+              {composition === "split" && <AlbumArtwork track={track} size="hero" />}
+              <div><h1 dir="auto">{track.title}</h1><p dir="auto">{track.artist}</p></div>
             </div>
-            <div className="md:col-span-7">
-              {renderLyricsOrState(
-                Math.min(46, animationConfig.fontSizePx + 4),
-                "left"
-              )}
-            </div>
+          )}
+          <div className="listening-immersive-lyrics" key={track.id}>
+            {!connected ? <p role="status" className="listening-message">{connectionReason || "Waiting for music…"}</p> :
+              lyricsStatus === "loading" ? <p role="status" className="listening-message">Finding lyrics…</p> :
+              lyricsStatus === "error" ? <p role="status" className="listening-message">{lyricsError ?? "Lyrics could not be loaded."}</p> :
+              <LyricStage lyrics={lyrics} languageMode={languageMode} positionMs={positionMs} isPlaying={isPlaying}
+                config={{ ...animationConfig, fontSizePx: animationConfig.fontSizePx * 1.7,
+                  alignment: composition === "split" ? "left" : "center" }}
+                onSeekLine={controls.seek ? seek : undefined} />}
           </div>
-        )}
-
-        {!isCinematicStyle(animationConfig.style) && composition === "centered" && (
-          <div className="w-full max-w-4xl flex flex-col items-center text-center gap-7">
-            <AlbumArtwork track={track} size="lg" isPlaying={isPlaying} />
-            <div>
-              <h2 className="text-2xl font-display font-bold text-white">
-                {track.title}
-              </h2>
-              <p className="text-sm text-zinc-400 mt-0.5">
-                {track.artist}
-                {track.album ? ` · ${track.album}` : ""}
-              </p>
-            </div>
-            {renderLyricsOrState(
-              Math.min(44, animationConfig.fontSizePx + 4),
-              "center"
-            )}
-          </div>
-        )}
-
-        {!isCinematicStyle(animationConfig.style) && composition === "minimal" && (
-          <div className="w-full max-w-4xl flex flex-col items-center text-center gap-8">
-            <p className="text-xs font-medium uppercase tracking-[0.25em] text-zinc-400">
-              {track.title} — {track.artist}
-            </p>
-            {renderLyricsOrState(
-              Math.min(54, animationConfig.fontSizePx + 10),
-              "center"
-            )}
-          </div>
-        )}
         </div>
       </div>
 
-      <div data-immersive-transport className="relative z-20 pt-2">
-      <ImmersiveControls
-        visible={controlsVisible}
-        status={status}
-        positionMs={positionMs}
-        durationMs={track.durationMs}
-        accentColor={track.accentColor}
-        controls={controls}
-        activeStyleName={activeStyleName}
-        onTogglePlay={togglePlay}
-        onPrevious={prevTrack}
-        onNext={nextTrack}
-        onSeek={seek}
-        onNextStyle={handleNextStyle}
-        onInteractStart={onInteractStart}
-        onInteractEnd={onInteractEnd}
-      />
+      <div data-immersive-transport className="listening-immersive-transport">
+        <ImmersiveControls
+          visible={controlsVisible}
+          status={status}
+          positionMs={positionMs}
+          durationMs={connected ? track.durationMs : 0}
+          accentColor="var(--listening-accent)"
+          controls={controls}
+          activeStyleName={activeStyleName}
+          onTogglePlay={togglePlay}
+          onPrevious={prevTrack}
+          onNext={nextTrack}
+          onSeek={seek}
+          onNextStyle={handleNextStyle}
+          onInteractStart={onInteractStart}
+          onInteractEnd={onInteractEnd}
+        />
       </div>
     </div>
   );

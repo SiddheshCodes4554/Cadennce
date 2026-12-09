@@ -48,6 +48,24 @@ export function resolveStyleId(id: string): LyricStyleId {
 
 export const ANIMATION_STYLE_META: StyleMeta[] = [
   {
+    id: "line-focus", code: "14", name: "Line Focus", subtitle: "Line by line",
+    shortDesc: "The current line enters above a quiet preview of the next.",
+    mood: "Clear and understated", tag: "New Direction", atmosphere: "#242135",
+    relevantControls: ["typography", "motion", "colors"],
+  },
+  {
+    id: "karaoke", code: "15", name: "Karaoke", subtitle: "Word by word",
+    shortDesc: "Color advances through the words using the recording’s lyric timestamps.",
+    mood: "Rhythmic and precise", tag: "New Direction", atmosphere: "#32232d",
+    relevantControls: ["typography", "motion", "colors"],
+  },
+  {
+    id: "editorial", code: "16", name: "Editorial", subtitle: "Expressive typography",
+    shortDesc: "Large serif lyrics change composition at each line and mark the current word when timing is available.",
+    mood: "Intimate and expressive", tag: "New Direction", atmosphere: "#32283b",
+    relevantControls: ["typography", "motion", "colors"],
+  },
+  {
     id: "kinetic-editorial", code: "12", name: "Kinetic Editorial",
     subtitle: "Expressive title sequence",
     shortDesc: "Ivory lettering cuts from isolated whispers to cropped, monumental type across a charcoal spotlight.",
@@ -203,3 +221,9 @@ export const ANIMATION_STYLE_META: StyleMeta[] = [
     relevantControls: ["typography", "colors", "surface"],
   },
 ];
+
+export const LISTENING_STYLES = ["line-focus", "karaoke", "editorial"] as const;
+
+export function isListeningStyle(style: string): style is typeof LISTENING_STYLES[number] {
+  return LISTENING_STYLES.some(id => id === style);
+}

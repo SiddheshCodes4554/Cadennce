@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from "react";
 import { Monitor, Layers, MousePointerClick, Keyboard } from "lucide-react";
 import { useSettingsStore } from "@/stores/settingsStore";
-import { usePlayerStore } from "@/stores/playerStore";
+import { selectDisplayedLyrics, selectEnglishDisplayMode, usePlayerStore } from "@/stores/playerStore";
+import { listeningColors } from "@/components/lyrics/ListeningBackdrop";
 import { LyricStage } from "@/components/lyrics/LyricStage";
 import { ANIMATION_STYLE_META } from "@/components/lyrics/types";
 import {
@@ -31,7 +32,9 @@ export const OverlaySettingsPage: React.FC = () => {
   const animationConfig = useSettingsStore((s) => s.animationConfig);
   const setStyle = useSettingsStore((s) => s.setStyle);
 
-  const lyrics = usePlayerStore((s) => s.lyrics);
+  const lyrics = usePlayerStore(selectDisplayedLyrics);
+  const languageMode = usePlayerStore(selectEnglishDisplayMode);
+  const track = usePlayerStore(s => s.track);
   const positionMs = usePlayerStore((s) => s.positionMs);
   const playing = usePlayerStore((s) => s.status === "playing");
 
@@ -95,19 +98,16 @@ export const OverlaySettingsPage: React.FC = () => {
 
               <div
                   style={{
+                    ...listeningColors(track),
                     opacity: overlay.opacity,
                     width: `${Math.min(88, Math.round((overlay.width / 960) * 100))}%`,
+                    height: `${Math.min(58, Math.round((overlay.height / 600) * 100))}%`,
                     textAlign: overlay.alignment,
                   }}
-                  className={`absolute transition-all duration-300 px-5 py-3.5 rounded-2xl ${
-                    POSITION_CLASSES[overlay.positionPreset]
-                  } ${
-                    !overlay.blurBackground || animationConfig.style === "floating-glass" ? ""
-                      : animationConfig.style === "kinetic-editorial" ? "overlay-kinetic-backing"
-                      : "bg-black/45 backdrop-blur-xl border border-white/[0.12] shadow-2xl"
-                  }`}
+                  className={`listening-overlay listening-overlay-preview ${POSITION_CLASSES[overlay.positionPreset]}`}
+                  data-backed={overlay.blurBackground || undefined}
                 >
-                  <LyricStage lyrics={lyrics} positionMs={positionMs} isPlaying={playing}
+                  <LyricStage lyrics={lyrics} languageMode={languageMode} positionMs={positionMs} isPlaying={playing}
                     compact transparent={!overlay.blurBackground}
                     config={{ ...animationConfig, alignment: overlay.alignment, fontSizePx: Math.max(13, overlay.fontSizePx * .62) }} />
               </div>

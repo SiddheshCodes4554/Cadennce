@@ -63,7 +63,7 @@ export const App: React.FC = () => {
       if (e.key === "F11" && !isEditableElement(e.target)) {
         e.preventDefault();
         const cur = useNavigationStore.getState().activeRoute;
-        setRoute(cur === "immersive" ? "home" : "immersive");
+        setRoute(cur === "immersive" ? "now-playing" : "immersive");
       }
     };
     window.addEventListener("keydown", onKeyDown);

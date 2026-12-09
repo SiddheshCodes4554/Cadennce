@@ -9,7 +9,7 @@ interface NavigationState {
 }
 
 export const useNavigationStore = create<NavigationState>((set) => ({
-  activeRoute: "home",
+  activeRoute: "now-playing",
   sidebarCollapsed: false,
   setRoute: (activeRoute) => set({ activeRoute }),
   toggleSidebar: () =>

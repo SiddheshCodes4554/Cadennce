@@ -1,12 +1,13 @@
 import React from "react";
-import type { AnimationConfig, LanguageDisplayMode, LyricsTimeline } from "@/types";
+import type { AnimationConfig, LanguageDisplayMode, LyricLine, LyricsTimeline } from "@/types";
 import {
   getTimelineSnapshot,
   getWordProgress,
   type TimelineSnapshot,
 } from "@/engines/lyrics/timeline";
 import { useSettingsStore } from "@/stores/settingsStore";
-import { resolveStyleId } from "@/components/lyrics/types";
+import { isListeningStyle, resolveStyleId } from "@/components/lyrics/types";
+import { ListeningLyrics } from "./ListeningLyrics";
 import { Spindle } from "./Spindle";
 import { Cinema } from "@/components/lyrics/Cinema/Cinema";
 import { KineticPoster } from "@/components/lyrics/KineticPoster/KineticPoster";
@@ -21,6 +22,7 @@ import { MinimalType } from "@/components/lyrics/MinimalType/MinimalType";
 import { KineticEditorial } from "./KineticEditorial";
 import { FloatingGlass } from "./FloatingGlass";
 import "./cinematic.css";
+import "./listening.css";
 
 interface LyricStageProps {
   lyrics: LyricsTimeline | null;
@@ -33,17 +35,20 @@ interface LyricStageProps {
   languageMode?: LanguageDisplayMode;
 }
 
+function translateLine(line: LyricLine): LyricLine {
+  const tr = line.translation;
+  return tr ? { ...line, text: tr.text, words: tr.words, language: tr.language } : line;
+}
+
 function buildTranslatedSnapshot(snapshot: TimelineSnapshot): TimelineSnapshot {
-  if (!snapshot.activeLine?.translation) return snapshot;
-  const tr = snapshot.activeLine.translation;
+  const line = snapshot.activeLine;
+  if (!line) return snapshot;
   return {
     ...snapshot,
-    activeLine: {
-      ...snapshot.activeLine,
-      text: tr.text,
-      words: tr.words,
-    },
-    timingPrecision: tr.timingPrecision,
+    activeLine: translateLine(line),
+    previousLines: snapshot.previousLines.map(translateLine),
+    upcomingLines: snapshot.upcomingLines.map(translateLine),
+    timingPrecision: line.translation?.timingPrecision ?? snapshot.timingPrecision,
   };
 }
 
@@ -62,13 +67,27 @@ export const LyricStage: React.FC<LyricStageProps> = ({
   );
   const defaultLanguageMode = useSettingsStore((s) => s.general.languageMode);
   const languageMode = preferredLanguageMode ?? defaultLanguageMode;
+  const styleId = resolveStyleId(config.style);
+  const listeningStyle = isListeningStyle(styleId);
 
   if (!lyrics || lyrics.lines.length === 0) {
     return (
       <div className="text-center text-sm text-[var(--cad-muted)] select-none">
-        No synchronized lyrics available for this track.
+        Lyrics are unavailable for this track.
       </div>
     );
+  }
+
+  if (listeningStyle && lyrics.timingPrecision === "unsynchronized") {
+    return <div className="listening-sheet" data-style={styleId} data-compact={compact || undefined}>
+      <p className="listening-sheet-label">Unsynced lyrics</p>
+      {(compact ? lyrics.lines.slice(0, 2) : lyrics.lines).map(line => (
+        <div key={line.id}>
+          <p dir="auto">{languageMode === "translation" ? line.translation?.text ?? line.text : line.text}</p>
+          {languageMode === "bilingual" && line.translation && <p dir="auto" className="listening-translation">{line.translation.text}</p>}
+        </div>
+      ))}
+    </div>;
   }
 
   const rawSnapshot = getTimelineSnapshot(
@@ -113,10 +132,15 @@ export const LyricStage: React.FC<LyricStageProps> = ({
     compact,
   };
 
-  const styleId = resolveStyleId(config.style);
+  const translation = languageMode === "bilingual" && !rawSnapshot.instrumental.isInstrumental
+    ? rawSnapshot.activeLine?.translation : undefined;
 
   const renderStyle = () => {
     switch (styleId) {
+      case "line-focus":
+      case "karaoke":
+      case "editorial":
+        return <ListeningLyrics {...props} translation={translation} />;
       case "kinetic-editorial":
         return <KineticEditorial {...props} />;
       case "floating-glass":
@@ -148,12 +172,6 @@ export const LyricStage: React.FC<LyricStageProps> = ({
     }
   };
 
-  const translation = rawSnapshot.activeLine?.translation;
-  const showBilingualSubline =
-    languageMode === "bilingual" &&
-    translation &&
-    !rawSnapshot.instrumental.isInstrumental;
-
   const isDimmedInstrumental =
     rawSnapshot.instrumental.isInstrumental &&
     instrumentalSettings.behavior === "dim";
@@ -162,6 +180,7 @@ export const LyricStage: React.FC<LyricStageProps> = ({
     <div
       data-style={styleId}
       data-compact={compact || undefined}
+      data-listening-style={listeningStyle || undefined}
       data-transparent={transparent || undefined}
       dir="auto"
       className={`lyric-stage @container w-full ${
@@ -173,7 +192,7 @@ export const LyricStage: React.FC<LyricStageProps> = ({
         <p className="mt-2 text-center text-xs text-[var(--cad-muted)]">Estimated lyric timing</p>
       )}
 
-      {showBilingualSubline && translation && (
+      {!listeningStyle && translation && (
         <div
           className={`mt-4 flex flex-wrap gap-x-2 max-w-3xl mx-auto px-4 select-none ${
             config.alignment === "left"
