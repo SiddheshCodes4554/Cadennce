@@ -59,6 +59,26 @@ describe("timing normalization and recording selection", () => {
     expect(getTimelineSnapshot(timeline, 12_000).activeLine?.text).toBe("First line");
     expect(timeline.lines[1].words.every(word => word.isEstimated)).toBe(true);
   });
+  it("keeps native QQ word timings in multiline QRC XML attributes", () => {
+    const firstLine = "[90000,1200]One(90000,400) word(90400,800)";
+    const secondLine = "[93000,600]Next(93000,600)";
+    const content = `<Qrc><Lyric_1 LyricContent="[ti:Signals]\r\n${firstLine}\n${secondLine}" /></Qrc>`;
+    vi.stubGlobal("DOMParser", class {
+      parseFromString(text: string) {
+        // Model XML attribute newline normalization, including character references.
+        const value = /LyricContent="([^"]*)"/.exec(text)?.[1]
+          .replace(/\r\n?|\n/g, " ").replace(/&#10;/g, "\n");
+        return {
+          getElementsByTagNameNS: () => [],
+          getElementsByTagName: () => [{ hasAttribute: () => true, getAttribute: () => value }],
+        };
+      }
+    });
+    const result = normalizeLyrics({ ...raw, format: "qrc", content }, query);
+    expect(result.quality).toBe("word");
+    expect(result.timeline.lines.map(line => line.text)).toEqual(["One word", "Next"]);
+    expect(result.timeline.lines[0].words[1]).toMatchObject({ startTime: 90400, endTime: 91200, isEstimated: false });
+  });
   it("keeps QRC and Lyricsfile absolute starts and explicit ends", () => {
     const qrc = normalizeLyrics({ ...raw, format: "qrc", content: "[90000,1200]One(90000,400) word(90400,800)" }, query);
     expect(qrc.timeline.lines[0].words[1]).toMatchObject({ startTime: 90400, endTime: 91200, isEstimated: false });

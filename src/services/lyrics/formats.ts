@@ -64,11 +64,19 @@ export function ttmlRows(content: string): Row[] {
   });
 }
 
+function qrcXmlContent(content: string): string {
+  // QRC can store its timeline in a multiline XML attribute. XML parsers
+  // normalize literal attribute line breaks to spaces, but retain references.
+  const escaped = content.replace(/(\bLyricContent\s*=\s*)(["'])([\s\S]*?)\2/g,
+    (_, attribute, quote, value) => `${attribute}${quote}${value.replace(/\r\n?|\n/g, "&#10;")}${quote}`,
+  );
+  const lyrics = [...xml(escaped).getElementsByTagName("*")].find(node => node.hasAttribute("LyricContent"));
+  return lyrics?.getAttribute("LyricContent") ?? "";
+}
+
 export function qrcRows(content: string): Row[] {
-  const source = content.trimStart().startsWith("<")
-    ? [...xml(content).getElementsByTagName("*")].find(node => node.hasAttribute("LyricContent"))?.getAttribute("LyricContent") ?? ""
-    : content;
-  return source.split(/\r?\n/).flatMap(line => {
+  const source = content.trimStart().startsWith("<") ? qrcXmlContent(content) : content;
+  return source.split(/\r\n?|\n/).flatMap(line => {
     const header = /^\[(\d+),(\d+)\](.*)$/.exec(line.trim());
     if (!header) return [];
     const start = Number(header[1]);
