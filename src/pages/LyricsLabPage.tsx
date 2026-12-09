@@ -78,10 +78,10 @@ export function LyricsLabPage() {
     } catch { setNotice("Clipboard unavailable."); }
   }
   return (
-    <div className="h-full overflow-y-auto px-8 lg:px-14 pt-8 pb-32">
-      <div className="mx-auto max-w-6xl space-y-7">
-        <h1 className="font-editorial text-5xl">Lyrics Lab</h1>
-        <form onSubmit={submit} className="grid gap-4 border-y border-[var(--cad-border)] py-5 sm:grid-cols-2">
+    <div className="workspace-scroll">
+      <div className="workspace-content settings-content">
+        <header className="workspace-heading"><div><h1>Lyrics diagnostics</h1><p>Compare sources, recording matches, and timing for a track.</p></div></header>
+        <form onSubmit={submit} className="settings-section diagnostics-form grid gap-4 p-5 sm:grid-cols-2">
           <label>Song title<input className={field} value={title} onChange={e => setTitle(e.target.value)} required /></label>
           <label>Artist<input className={field} value={artist} onChange={e => setArtist(e.target.value)} required /></label>
           <label>Album<input className={field} value={album} onChange={e => setAlbum(e.target.value)} /></label>

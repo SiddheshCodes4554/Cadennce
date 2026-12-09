@@ -63,12 +63,12 @@ export const AnimationGalleryPage: React.FC = () => {
   };
 
   return (
-    <div className="h-full overflow-y-auto px-8 lg:px-14 pt-8 pb-32">
-      <div className="max-w-6xl mx-auto space-y-8">
-        <div className="flex flex-wrap items-end justify-between gap-4">
+    <div className="workspace-scroll">
+      <div className="workspace-content">
+        <div className="workspace-heading">
           <div>
             <h1 className="text-3xl font-editorial tracking-tight text-[var(--cad-text)] mt-1">
-              Animation Gallery
+              Style gallery
             </h1>
             <p className="text-sm text-[var(--cad-muted)] mt-1">
               Preview each style with timed lyrics.
@@ -88,100 +88,32 @@ export const AnimationGalleryPage: React.FC = () => {
           </div>
         </div>
 
-        <div className="proof-gallery grid grid-cols-1 lg:grid-cols-2 gap-6">
-          {ANIMATION_STYLE_META.map((style) => {
+        <div className="style-gallery">
+          {ANIMATION_STYLE_META.map(style => {
             const isActive = animationConfig.style === style.id;
-
             return (
-              <div
-                key={style.id}
-                data-proof={style.id}
-                onClick={() => setStyle(style.id)}
-                role="button"
-                tabIndex={0}
-                onKeyDown={(e) => {
-                  if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); setStyle(style.id); }
-                }}
-                className={`group relative rounded-3xl overflow-hidden border transition-all duration-300 cursor-pointer flex flex-col justify-between min-h-[300px] bg-[var(--cad-surface)] ${
-                  isActive
-                    ? "border-[var(--cad-accent)] ring-1 ring-[var(--cad-accent)]"
-                    : "border-[var(--cad-border)] hover:border-[var(--cad-border-strong)]"
-                }`}
-              >
-                <div
-                  className="pointer-events-none absolute inset-0 opacity-80 group-hover:opacity-100 transition-opacity"
-                  style={{ background: style.atmosphere }}
-                />
-
-                {/* Top index badge & fullscreen preview button */}
-                <div className="relative z-10 px-5 pt-4 flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <span className="font-mono-time text-[10px] tracking-widest text-[var(--cad-muted)]">
-                      {style.code} · {style.subtitle.toUpperCase()}
-                    </span>
+              <article className="style-preview" data-active={isActive} key={style.id}>
+                <header className="style-preview-header">
+                  <h2>{style.name}</h2>
+                  <button type="button" className="listening-icon" aria-label={'Fullscreen preview ' + style.name}
+                    onClick={() => setFullscreenStyle(style.id)}><Maximize2 size={16} aria-hidden="true" /></button>
+                </header>
+                <div className="style-preview-lyric">
+                  <LyricStage lyrics={previewFor(style.id)} positionMs={previewPositionMs} isPlaying={previewPlaying}
+                    config={{ ...animationConfig, style: style.id, fontSizePx: 24, alignment: "center" }} />
+                </div>
+                <div className="style-preview-footer">
+                  <p>{style.shortDesc}</p>
+                  <div>
+                    <button type="button" className="listening-action" aria-label={'Customize ' + style.name}
+                      onClick={() => handleCustomize(style.id)}><SlidersHorizontal size={14} aria-hidden="true" />Edit</button>
+                    <button type="button" className="listening-action" aria-pressed={isActive}
+                      aria-label={'Use ' + style.name} onClick={() => setStyle(style.id)}>
+                      {isActive ? <><Check size={14} aria-hidden="true" />In use</> : "Use style"}
+                    </button>
                   </div>
-                  <button
-                    type="button"
-                    aria-label={`Fullscreen preview ${style.name}`}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setFullscreenStyle(style.id);
-                    }}
-                    className="p-1.5 rounded-full glass-pill text-[var(--cad-muted)] hover:text-[var(--cad-text)] cursor-pointer"
-                  >
-                    <Maximize2 className="w-3.5 h-3.5" />
-                  </button>
                 </div>
-
-                {/* Live Word-Level Animated Preview */}
-                <div className="relative z-10 flex-1 flex items-center justify-center px-5 py-6 min-h-[180px]">
-                  <LyricStage
-                    lyrics={previewFor(style.id)}
-                    positionMs={previewPositionMs}
-                    isPlaying={previewPlaying}
-                    config={{
-                      ...animationConfig,
-                      style: style.id,
-                      fontSizePx: 22,
-                      alignment: "center",
-                    }}
-                  />
-                </div>
-
-                {/* Editorial Footer */}
-                <div className="relative z-10 px-5 py-3.5 border-t border-[var(--cad-border)] bg-[var(--cad-ink)]/45 backdrop-blur-md flex items-center justify-between gap-4">
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2">
-                      <h2 className="text-base font-editorial text-[var(--cad-text)]">
-                        {style.name}
-                      </h2>
-                      {isActive && (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-mono-time bg-[var(--cad-pill-hover)] text-[var(--cad-accent)]">
-                          <Check className="w-3 h-3" /> Active
-                        </span>
-                      )}
-                    </div>
-                    <p className="text-xs text-[var(--cad-muted)] mt-0.5">
-                      {style.shortDesc}
-                    </p>
-                    <p className="text-[10px] font-mono-time text-[var(--cad-muted)]/80 mt-1">
-                      Mood: {style.mood}
-                    </p>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handleCustomize(style.id);
-                    }}
-                    className="shrink-0 px-3 py-1.5 rounded-full glass-pill text-[11px] font-medium text-[var(--cad-text)] flex items-center gap-1.5 cursor-pointer"
-                  >
-                    <SlidersHorizontal className="w-3 h-3" />
-                    Studio
-                  </button>
-                </div>
-              </div>
+              </article>
             );
           })}
         </div>

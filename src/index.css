@@ -9,36 +9,24 @@
 
 :root,
 [data-theme-mode="dark"] {
-  --cad-ink: #111113;
-  --cad-surface: #19191b;
-  --cad-elevated: #222225;
-  --cad-text: #eae5d9;
-  --cad-muted: #a5a19a;
-  --cad-accent: #b7a58a;
-  --cad-secondary: #8e574e;
-  --cad-border: rgba(234, 229, 217, 0.09);
-  --cad-border-strong: rgba(234, 229, 217, 0.18);
-  --cad-glass: rgba(25, 25, 27, 0.78);
-  --cad-island: rgba(20, 20, 22, 0.88);
-  --cad-pill: rgba(234, 229, 217, 0.06);
-  --cad-pill-hover: rgba(234, 229, 217, 0.11);
+  --cad-ink: #0d121a;
+  --cad-surface: #151e2a;
+  --cad-elevated: #202d3d;
+  --cad-text: #edf4ff;
+  --cad-muted: #a7b7ca;
+  --cad-accent: #d6f778;
+  --cad-on-accent: #10170a;
+  --cad-secondary: #89bdff;
+  --cad-border: color-mix(in srgb, var(--cad-text) 12%, transparent);
+  --cad-border-strong: color-mix(in srgb, var(--cad-text) 24%, transparent);
+  --cad-glass: color-mix(in srgb, var(--cad-surface) 86%, transparent);
+  --cad-island: var(--cad-elevated);
+  --cad-pill: color-mix(in srgb, var(--cad-text) 6%, transparent);
+  --cad-pill-hover: color-mix(in srgb, var(--cad-text) 12%, transparent);
   color-scheme: dark;
 }
 
 [data-theme-mode="light"] {
-  --cad-ink: #eae5d9;
-  --cad-surface: #f4f0e8;
-  --cad-elevated: #fbf9f5;
-  --cad-text: #24221f;
-  --cad-muted: #625c54;
-  --cad-accent: #8e574e;
-  --cad-secondary: #5e6d61;
-  --cad-border: rgba(36, 34, 31, 0.11);
-  --cad-border-strong: rgba(36, 34, 31, 0.22);
-  --cad-glass: rgba(244, 240, 232, 0.84);
-  --cad-island: rgba(251, 249, 245, 0.92);
-  --cad-pill: rgba(36, 34, 31, 0.06);
-  --cad-pill-hover: rgba(36, 34, 31, 0.11);
   color-scheme: light;
 }
 

@@ -18,12 +18,10 @@
   text-wrap: balance;
 }
 
-[data-style="line-focus"] .listening-current { border-inline-start: 2px solid var(--lyric-accent); padding-inline-start: .42em; }
-[data-style="line-focus"] .listening-next { padding-inline-start: .6rem; }
 [data-style="editorial"] .listening-current { animation-name: lyric-editorial-arrive; }
 [data-style="editorial"] .listening-current p { font-size: clamp(1rem, min(calc(var(--lyric-size) * 1.18), 14cqi), 7rem); letter-spacing: -.025em; }
 [data-style="karaoke"] .listening-current { animation-name: lyric-opacity; }
-.listening-word { color: color-mix(in srgb, var(--lyric-color) 68%, #7a718a); }
+.listening-word { color: color-mix(in srgb, var(--lyric-color) 68%, var(--listening-muted, var(--cad-muted))); }
 [data-style="karaoke"] .listening-word {
   background: linear-gradient(to right, var(--lyric-accent) var(--word-fill), currentColor var(--word-fill));
   background-clip: text;

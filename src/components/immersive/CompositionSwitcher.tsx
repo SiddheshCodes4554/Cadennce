@@ -7,9 +7,9 @@ interface CompositionSwitcherProps {
 }
 
 const COMPOSITIONS: { id: ImmersiveComposition; label: string }[] = [
-  { id: "split", label: "Editorial Split" },
-  { id: "centered", label: "Centered Cover" },
-  { id: "minimal", label: "Pure Atmosphere" },
+  { id: "split", label: "Artwork and lyrics" },
+  { id: "centered", label: "Centered lyrics" },
+  { id: "minimal", label: "Lyrics only" },
 ];
 
 export const CompositionSwitcher: React.FC<CompositionSwitcherProps> = ({
@@ -17,21 +17,14 @@ export const CompositionSwitcher: React.FC<CompositionSwitcherProps> = ({
   onChange,
 }) => {
   return (
-    <div className="hidden sm:flex items-center gap-1 p-1 rounded-full glass-pill">
+    <select className="listening-select" aria-label="Immersive layout" value={composition}
+      onChange={event => {
+        const item = COMPOSITIONS.find(entry => entry.id === event.target.value);
+        if (item) onChange(item.id);
+      }}>
       {COMPOSITIONS.map((comp) => (
-        <button
-          key={comp.id}
-          type="button"
-          onClick={() => onChange(comp.id)}
-          className={`px-3 py-1 rounded-full text-[11px] font-medium transition-colors cursor-pointer ${
-            composition === comp.id
-              ? "bg-white text-zinc-950 font-semibold"
-              : "text-zinc-400 hover:text-white"
-          }`}
-        >
-          {comp.label}
-        </button>
+        <option key={comp.id} value={comp.id}>{comp.label}</option>
       ))}
-    </div>
+    </select>
   );
 };

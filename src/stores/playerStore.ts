@@ -264,7 +264,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
     },
 
     setProviderMode: (mode) => {
-      set({ providerMode: mode });
+      set({ providerMode: mode, playbackSpeed: 1 });
       attachProvider(mode);
     },
 

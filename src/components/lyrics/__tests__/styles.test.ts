@@ -99,13 +99,14 @@ describe("Living Lyrics Style Registry & Migration", () => {
       }));
     expect(render(1800)).toContain('data-cue="cinematic-l-0-w-1"');
     const middle = render(4400, false);
-    expect(middle).toContain('data-cue="cinematic-l-1-w-');
-    expect(middle).toContain('data-precision="estimated"');
+    expect(middle).toContain('data-cue="cinematic-l-1"');
+    expect(middle).toContain('data-precision="line"');
+    expect(middle).not.toMatch(/glass-word-panel|glass-sky|kinetic-light|kinetic-rule/);
     expect(render(4400, false)).toBe(middle);
     expect(render(4400, true)).toBe(middle);
     expect(render(500)).toContain('data-cue="cinematic-l-0-w-0"');
     const nextTrack = parseLrc("[00:00.00]Next track", { trackId: "next", durationMs: 8000 });
-    expect(render(4400, true, nextTrack)).toContain('data-cue="next-l-0-w-');
+    expect(render(4400, true, nextTrack)).toContain('data-cue="next-l-0"');
     const plain = parseLrc("A long line with several words to fit within the frame", { trackId: "plain", durationMs: 8000 });
     expect(render(4400, true, plain)).toContain('data-precision="line"');
     expect(render(4400, true, plain)).toContain("A long line with several words");

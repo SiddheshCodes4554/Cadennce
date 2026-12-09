@@ -1,6 +1,5 @@
 import { useMemo } from "react";
 import { clamp01, getActiveWordIndex, getWordProgress } from "@/engines/lyrics/timeline";
-import { buildEstimatedWords } from "@/engines/lyrics/lrcParser";
 import type { LyricRendererProps } from "./types";
 
 export function useCinematicCue({ snapshot, positionMs, config }: LyricRendererProps) {
@@ -9,12 +8,7 @@ export function useCinematicCue({ snapshot, positionMs, config }: LyricRendererP
   const previousLine = snapshot.previousLines.at(-1);
   const timed = snapshot.timingPrecision !== "unsynchronized";
   const end = line ? Math.min(line.endTime, nextLine?.startTime ?? Infinity) : undefined;
-  const words = useMemo(() => {
-    if (!line || !timed) return [];
-    if (line.words.some(word => !word.isEstimated)) return line.words;
-    if (end === undefined || end <= line.startTime) return [];
-    return buildEstimatedWords(line.id, line.text, line.startTime, end);
-  }, [line, timed, end]);
+  const words = useMemo(() => timed ? line?.words.filter(word => !word.isEstimated) ?? [] : [], [line, timed]);
   if (!line) return null;
 
   const wordIndex = getActiveWordIndex({ ...line, words }, positionMs);
@@ -29,9 +23,9 @@ export function useCinematicCue({ snapshot, positionMs, config }: LyricRendererP
 
   return {
     active, wordIndex, progress, rest: (1 - blend) ** 3,
-    precision: word ? word.isEstimated ? "estimated" : "word" : "line",
-    previous: toCard(words[wordIndex - 1] ?? (timed ? previousLine?.words.at(-1) : undefined) ?? previousLine),
-    next: toCard(words[wordIndex + 1] ?? (timed ? nextLine?.words[0] : undefined) ?? nextLine),
+    precision: word ? "word" : "line",
+    previous: toCard(words[wordIndex - 1] ?? previousLine),
+    next: toCard(words[wordIndex + 1] ?? nextLine),
     intensity: Math.max(0, Math.min(config.intensity, 1.6)),
     finalWord: wordIndex >= 0 && wordIndex === words.length - 1 && words.length > 1,
   };

@@ -2,6 +2,7 @@ import React from "react";
 import { Check, Sun, Moon } from "lucide-react";
 import { ACCENT_SWATCHES, THEME_PRESETS } from "@/themes/presets";
 import { useSettingsStore } from "@/stores/settingsStore";
+import { WorkspaceHeading } from "@/components/ui/WorkspaceHeading";
 
 export const AppearancePage: React.FC = () => {
   const themeId = useSettingsStore((s) => s.themeId);
@@ -18,12 +19,9 @@ export const AppearancePage: React.FC = () => {
       <button
         key={preset.id}
         type="button"
+        aria-pressed={active}
         onClick={() => setTheme(preset.id)}
-        className={`relative overflow-hidden rounded-2xl p-5 text-left border transition-all cursor-pointer ${
-          active
-            ? "ring-1 ring-[var(--cad-accent)] border-[var(--cad-accent)]"
-            : "border-[var(--cad-border)] hover:border-[var(--cad-border-strong)]"
-        }`}
+        className="theme-choice"
         style={{ backgroundColor: preset.surface }}
       >
         <div className="flex items-center justify-between mb-4">
@@ -52,7 +50,7 @@ export const AppearancePage: React.FC = () => {
         </div>
 
         <p
-          className="font-editorial text-2xl leading-tight"
+          className="text-lg font-semibold leading-tight"
           style={{ color: preset.text }}
         >
           {preset.name}
@@ -65,24 +63,14 @@ export const AppearancePage: React.FC = () => {
   };
 
   return (
-    <div className="h-full overflow-y-auto px-8 lg:px-14 pt-8 pb-32">
-      <div className="max-w-4xl mx-auto space-y-10">
-        <div>
-          <p className="text-[11px] font-mono-time uppercase tracking-[0.18em] text-[var(--cad-muted)]">
-            Visual Identity
-          </p>
-          <h1 className="text-3xl font-editorial text-[var(--cad-text)] mt-1">
-            Appearance &amp; Paper
-          </h1>
-          <p className="text-sm text-[var(--cad-muted)] mt-1">
-            Choose between dark studio ink and warm archival paper themes. Preferences persist automatically.
-          </p>
-        </div>
+    <div className="workspace-scroll">
+      <div className="workspace-content settings-content">
+        <WorkspaceHeading title="Appearance" description="Choose a theme and accent for Cadennce." />
 
         <section className="space-y-3">
           <div className="flex items-center gap-2 text-xs font-mono-time uppercase tracking-wider text-[var(--cad-muted)]">
             <Moon className="w-3.5 h-3.5" />
-            <span>Dark Editions</span>
+            <span>Dark themes</span>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             {darkPresets.map(renderPresetCard)}
@@ -92,7 +80,7 @@ export const AppearancePage: React.FC = () => {
         <section className="space-y-3">
           <div className="flex items-center gap-2 text-xs font-mono-time uppercase tracking-wider text-[var(--cad-muted)]">
             <Sun className="w-3.5 h-3.5" />
-            <span>Warm Light Editions</span>
+            <span>Light themes</span>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {lightPresets.map(renderPresetCard)}
@@ -102,10 +90,10 @@ export const AppearancePage: React.FC = () => {
         <section className="pt-6 border-t border-[var(--cad-border)] flex flex-wrap items-center justify-between gap-4">
           <div>
             <p className="text-sm font-medium text-[var(--cad-text)]">
-              Accent Colour Override
+              Accent color
             </p>
             <p className="text-xs text-[var(--cad-muted)] mt-0.5">
-              Customize the editorial highlight colour across controls and lyric glow.
+              Changes the highlight color for controls and lyrics.
             </p>
           </div>
           <div className="flex items-center gap-2.5">
@@ -116,6 +104,7 @@ export const AppearancePage: React.FC = () => {
                   key={swatch.id}
                   type="button"
                   aria-label={`Accent ${swatch.label}`}
+                  aria-pressed={selected}
                   title={swatch.label}
                   onClick={() => setCustomAccent(swatch.color)}
                   className={`w-7 h-7 rounded-full border transition-transform cursor-pointer ${

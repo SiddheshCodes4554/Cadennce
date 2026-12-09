@@ -18,8 +18,8 @@ export function ListeningLyrics({ snapshot, positionMs, config, onSeekLine, comp
     "--lyric-size": `${config.fontSizePx}px`,
     "--lyric-entry": `${Math.round(config.transitionDurationMs / Math.max(.1, config.speed))}ms`,
     "--lyric-shift": `${Math.round(8 * config.intensity)}px`,
-    "--lyric-accent": `color-mix(in srgb, ${config.glowColor} 32%, var(--listening-accent, #e9b7ff))`,
-    "--lyric-color": `color-mix(in srgb, ${config.primaryColor} 38%, var(--listening-lyric, #fcf5ff))`,
+    "--lyric-accent": `color-mix(in srgb, ${config.glowColor} 32%, var(--listening-accent, var(--cad-accent)))`,
+    "--lyric-color": `color-mix(in srgb, ${config.primaryColor} 38%, var(--listening-lyric, var(--cad-text)))`,
     textAlign: alignment,
   } as CSSProperties;
 

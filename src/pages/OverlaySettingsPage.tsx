@@ -47,18 +47,15 @@ export const OverlaySettingsPage: React.FC = () => {
   }, []);
 
   return (
-    <div className="h-full overflow-y-auto px-8 lg:px-12 pt-8 pb-32">
-      <div className="max-w-6xl mx-auto space-y-8">
-        <div className="flex flex-wrap items-end justify-between gap-4">
+    <div className="workspace-scroll">
+      <div className="workspace-content">
+        <div className="workspace-heading">
           <div>
-            <p className="text-[11px] font-mono-time uppercase tracking-[0.18em] text-[var(--cad-muted)]">
-              Windows Desktop
-            </p>
             <h1 className="text-3xl font-editorial tracking-tight text-[var(--cad-text)] mt-1">
               Desktop Overlay
             </h1>
             <p className="text-sm text-[var(--cad-muted)] mt-1">
-              Transparent, always-on-top Windows lyrics window with click-through and global shortcuts.
+              Preview the overlay and configure its size, placement, and interaction.
             </p>
           </div>
           <button
@@ -122,7 +119,7 @@ export const OverlaySettingsPage: React.FC = () => {
 
             {/* Global Shortcuts Card */}
             {shortcuts && (
-              <div className="glass-surface rounded-2xl p-4 space-y-2.5">
+              <div className="settings-section p-4 space-y-2.5">
                 <div className="flex items-center gap-2 text-xs font-semibold text-zinc-200">
                   <Keyboard className="w-4 h-4 text-amber-400" />
                   Global Windows Shortcuts
@@ -138,7 +135,7 @@ export const OverlaySettingsPage: React.FC = () => {
           </div>
 
           {/* Controls */}
-          <div className="lg:col-span-5 glass-surface rounded-2xl p-5 space-y-5">
+          <div className="lg:col-span-5 settings-section p-5 space-y-5">
             <div className="space-y-3.5">
               <ToggleOption
                 icon={<Monitor className="w-4 h-4 text-amber-400" />}
@@ -160,7 +157,7 @@ export const OverlaySettingsPage: React.FC = () => {
               />
               <ToggleOption
                 icon={<Layers className="w-4 h-4 text-zinc-400" />}
-                label="Frosted Glass Backing"
+                label="Soft contrast behind lyrics"
                 checked={overlay.blurBackground}
                 onChange={(blurBackground) => setOverlay({ blurBackground })}
               />

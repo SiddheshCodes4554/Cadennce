@@ -4,7 +4,7 @@ import { EnglishLyricsButton } from "@/components/lyrics/EnglishLyricsButton";
 import { ListeningBackdrop, listeningColors } from "@/components/lyrics/ListeningBackdrop";
 import { ListeningStylePicker } from "@/components/lyrics/ListeningStylePicker";
 import { LyricStage } from "@/components/lyrics/LyricStage";
-import { formatTimeMs, getActiveLineIndex } from "@/engines/lyrics/timeline";
+import { getActiveLineIndex } from "@/engines/lyrics/timeline";
 import { useLibraryStore } from "@/stores/libraryStore";
 import { useNavigationStore } from "@/stores/navigationStore";
 import { selectDisplayedLyrics, selectEnglishDisplayMode, usePlayerStore } from "@/stores/playerStore";
@@ -31,7 +31,6 @@ export function NowPlayingScene() {
 
   const active = lyrics?.lines[getActiveLineIndex(lyrics.lines, position)];
   const canBookmark = active && !active.isInstrumental && lyrics?.timingPrecision !== "unsynchronized" && position >= active.startTime;
-  const progress = track.durationMs > 0 ? Math.min(1, Math.max(0, position / track.durationMs)) : 0;
 
   if (!connected) return (
     <section className="listening-scene listening-empty">
@@ -53,6 +52,18 @@ export function NowPlayingScene() {
         </div>
       </header>
       <div className="listening-scene-body">
+        <div className="listening-score" aria-label="Lyrics">
+          <div className="listening-score-tools">
+            <ListeningStylePicker />
+            <EnglishLyricsButton />
+          </div>
+          <div className="listening-score-content" key={track.id}>
+            {lyricsStatus === "loading" ? <p role="status" className="listening-message">Finding lyrics…</p> :
+              lyricsStatus === "error" ? <p role="status" className="listening-message">{lyricsError ?? "Lyrics could not be loaded."}</p> :
+                <LyricStage lyrics={lyrics} positionMs={position} isPlaying={status === "playing"} languageMode={languageMode}
+                  config={{ ...config, fontSizePx: config.fontSizePx * 1.55, alignment: "left" }} onSeekLine={canSeek ? seek : undefined} />}
+          </div>
+        </div>
         <div className="listening-record">
           <AlbumArtwork track={track} size="hero" />
           <div className="listening-record-copy">
@@ -68,22 +79,6 @@ export function NowPlayingScene() {
               onClick={() => { if (canBookmark) saveMoment(track, active.text, active.startTime); }}>
               <BookmarkPlus size={17} aria-hidden="true" />
             </button>
-          </div>
-        </div>
-        <div className="listening-score" aria-label="Lyrics">
-          <div className="listening-score-tools">
-            <ListeningStylePicker />
-            <EnglishLyricsButton />
-          </div>
-          <div className="listening-score-content" key={track.id}>
-            {lyricsStatus === "loading" ? <p role="status" className="listening-message">Finding lyrics…</p> :
-              lyricsStatus === "error" ? <p role="status" className="listening-message">{lyricsError ?? "Lyrics could not be loaded."}</p> :
-                <LyricStage lyrics={lyrics} positionMs={position} isPlaying={status === "playing"} languageMode={languageMode}
-                  config={{ ...config, fontSizePx: config.fontSizePx * 1.35, alignment: "left" }} onSeekLine={canSeek ? seek : undefined} />}
-          </div>
-          <div className="listening-score-timeline" aria-hidden="true">
-            <div><i style={{ transform: `scaleX(${progress})` }} /></div>
-            <span>{formatTimeMs(position)}</span>
           </div>
         </div>
       </div>

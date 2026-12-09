@@ -67,16 +67,16 @@ export const ANIMATION_STYLE_META: StyleMeta[] = [
   },
   {
     id: "kinetic-editorial", code: "12", name: "Kinetic Editorial",
-    subtitle: "Expressive title sequence",
-    shortDesc: "Ivory lettering cuts from isolated whispers to cropped, monumental type across a charcoal spotlight.",
-    mood: "Rhythmic, dramatic", tag: "New Direction", atmosphere: "#201c19",
+    subtitle: "Expressive typography",
+    shortDesc: "Bold, shifting typography with a strong accent on short words and phrases.",
+    mood: "Rhythmic, dramatic", tag: "New Direction", atmosphere: "transparent",
     relevantControls: ["typography", "motion"],
   },
   {
     id: "floating-glass", code: "13", name: "Floating Glass",
-    subtitle: "Lyrics above the clouds",
-    shortDesc: "A drifting cloudscape carries translucent panels that bring each lyric into focus.",
-    mood: "Dreamy, reflective", tag: "New Direction", atmosphere: "#273e56",
+    subtitle: "Floating typography",
+    shortDesc: "Softly illuminated serif type drifts into focus as earlier and upcoming lyrics recede.",
+    mood: "Dreamy, reflective", tag: "New Direction", atmosphere: "transparent",
     relevantControls: ["typography", "motion"],
   },
   {

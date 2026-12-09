@@ -1,6 +1,7 @@
 import React from "react";
 import { useSettingsStore } from "@/stores/settingsStore";
 import { usePlayerStore } from "@/stores/playerStore";
+import { WorkspaceHeading } from "@/components/ui/WorkspaceHeading";
 import type {
   InstrumentalBehavior,
   LanguageDisplayMode,
@@ -20,22 +21,12 @@ export const GeneralSettingsPage: React.FC = () => {
   const setPreferredAppId = usePlayerStore((s) => s.setPreferredAppId);
 
   return (
-    <div className="h-full overflow-y-auto px-8 lg:px-12 pt-8 pb-32">
-      <div className="max-w-3xl mx-auto space-y-8">
-        <div>
-          <p className="text-[11px] font-mono-time uppercase tracking-[0.18em] text-[var(--cad-muted)]">
-            System &amp; Providers
-          </p>
-          <h1 className="text-3xl font-editorial tracking-tight text-[var(--cad-text)] mt-1">
-            Settings
-          </h1>
-          <p className="text-sm text-[var(--cad-muted)] mt-1">
-            Music provider selection, Windows GSMTC session preferences, bilingual display, and instrumental detection.
-          </p>
-        </div>
+    <div className="workspace-scroll">
+      <div className="workspace-content settings-content">
+        <WorkspaceHeading title="Playback & lyrics" />
 
         {/* Music Provider Selection */}
-        <div className="glass-surface rounded-2xl p-5 space-y-4">
+        <div className="settings-section p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <p className="text-sm font-medium text-zinc-100">Music Source</p>
@@ -43,7 +34,7 @@ export const GeneralSettingsPage: React.FC = () => {
                 Switch between live Windows GSMTC media sessions and the built-in simulator.
               </p>
             </div>
-            <div className="flex items-center gap-1 p-1 rounded-full bg-white/[0.04] border border-white/[0.08]">
+            <div className="settings-switch" role="group" aria-label="Music source">
               {(
                 [
                   { id: "windows", label: "Windows Media" },
@@ -53,6 +44,7 @@ export const GeneralSettingsPage: React.FC = () => {
                 <button
                   key={m.id}
                   type="button"
+                  aria-pressed={providerMode === m.id}
                   onClick={() => setProviderMode(m.id)}
                   className={`px-3 py-1 rounded-full text-xs font-medium transition-colors cursor-pointer ${
                     providerMode === m.id
@@ -89,6 +81,7 @@ export const GeneralSettingsPage: React.FC = () => {
                 <div className="space-y-1.5">
                   <span className="text-zinc-400">Preferred Music App</span>
                   <select
+                    aria-label="Preferred music app"
                     value={preferredAppId ?? ""}
                     onChange={(e) =>
                       void setPreferredAppId(e.target.value || null)
@@ -109,7 +102,7 @@ export const GeneralSettingsPage: React.FC = () => {
         </div>
 
         {/* Desktop Lifecycle */}
-        <div className="glass-surface rounded-2xl divide-y divide-white/[0.06]">
+        <div className="settings-section divide-y divide-[var(--cad-border)]">
           <div className="p-5 flex items-center justify-between gap-4">
             <div>
               <p className="text-sm font-medium text-zinc-100">
@@ -122,6 +115,7 @@ export const GeneralSettingsPage: React.FC = () => {
             <button
               type="button"
               role="switch"
+              aria-label="Minimize to system tray"
               aria-checked={general.minimizeToTray}
               onClick={() =>
                 setGeneral({ minimizeToTray: !general.minimizeToTray })
@@ -150,6 +144,7 @@ export const GeneralSettingsPage: React.FC = () => {
             <button
               type="button"
               role="switch"
+              aria-label="Launch on startup"
               aria-checked={general.launchOnStartup}
               onClick={() =>
                 setGeneral({ launchOnStartup: !general.launchOnStartup })
@@ -177,6 +172,7 @@ export const GeneralSettingsPage: React.FC = () => {
                 </p>
               </div>
               <select
+                aria-label="Lyric language display"
                 value={general.languageMode}
                 onChange={(e) =>
                   setGeneral({
@@ -204,6 +200,7 @@ export const GeneralSettingsPage: React.FC = () => {
                 <button
                   type="button"
                   role="switch"
+                  aria-label="Instrumental section detection"
                   aria-checked={general.instrumental.enabled}
                   onClick={() =>
                     setGeneral({

@@ -29,7 +29,7 @@ export const StudioCustomizer: React.FC<StudioCustomizerProps> = ({ onClose }) =
   const relevant = new Set(styleMeta?.relevantControls ?? ["typography", "motion", "surface", "colors"]);
 
   return (
-    <div className="w-[310px] glass-island rounded-2xl overflow-hidden flex flex-col">
+    <div className="studio-inspector studio-customizer">
       <div className="px-4 py-3 border-b border-white/[0.08] flex items-center justify-between">
         <div>
           <span className="text-xs font-semibold tracking-wide text-zinc-200">

@@ -23,9 +23,9 @@ export const DEFAULT_ANIMATION_CONFIG: AnimationConfig = {
   fontFamily: "sans",
   fontSizePx: 40,
   fontWeight: 700,
-  primaryColor: "#eae5d9",
-  inactiveColor: "rgba(165, 161, 154, 0.45)",
-  glowColor: "#b7a58a",
+  primaryColor: "#edf4ff",
+  inactiveColor: "rgba(167, 183, 202, 0.72)",
+  glowColor: "#d6f778",
   backgroundOpacity: 0.12,
   environment: "album-ambient",
   blurAmount: 12,
@@ -75,6 +75,11 @@ interface SettingsState {
   setGeneral: (patch: Partial<GeneralSettings>) => void;
 }
 
+function lyricColors(themeId: string, accent: string | null) {
+  const theme = THEME_PRESETS.find(item => item.id === themeId) ?? THEME_PRESETS[0];
+  return { primaryColor: theme.text, inactiveColor: theme.muted, glowColor: accent ?? theme.accent };
+}
+
 export const useSettingsStore = create<SettingsState>((set, get) => {
   const initialThemeId = loadPersistedThemeId();
   const initialAccent = loadPersistedAccent();
@@ -84,7 +89,7 @@ export const useSettingsStore = create<SettingsState>((set, get) => {
   themeId: initialThemeId,
   customAccent: initialAccent,
   immersiveComposition: "split",
-  animationConfig: { ...DEFAULT_ANIMATION_CONFIG, style: loadLyricStyle() },
+  animationConfig: { ...DEFAULT_ANIMATION_CONFIG, ...lyricColors(initialThemeId, initialAccent), style: loadLyricStyle() },
   overlay: {
     enabled: false,
     alwaysOnTop: true,
@@ -115,31 +120,18 @@ export const useSettingsStore = create<SettingsState>((set, get) => {
     },
   },
   setTheme: (themeId) => {
-    const preset = THEME_PRESETS.find((t) => t.id === themeId);
     applyThemeTokens(themeId, null);
     set((s) => ({
       themeId,
       customAccent: null,
-      animationConfig: preset
-        ? {
-            ...s.animationConfig,
-            primaryColor: preset.text,
-            glowColor: preset.accent,
-            inactiveColor:
-              preset.mode === "light"
-                ? "rgba(36, 34, 31, 0.42)"
-                : "rgba(165, 161, 154, 0.45)",
-          }
-        : s.animationConfig,
+      animationConfig: { ...s.animationConfig, ...lyricColors(themeId, null) },
     }));
   },
   setCustomAccent: (accent) => {
     applyThemeTokens(get().themeId, accent);
     set((s) => ({
       customAccent: accent,
-      animationConfig: accent
-        ? { ...s.animationConfig, glowColor: accent }
-        : s.animationConfig,
+      animationConfig: { ...s.animationConfig, glowColor: lyricColors(s.themeId, accent).glowColor },
     }));
   },
   setImmersiveComposition: (immersiveComposition) =>
@@ -153,7 +145,10 @@ export const useSettingsStore = create<SettingsState>((set, get) => {
     }
     set((s) => ({ animationConfig: { ...s.animationConfig, ...patch } }));
   },
-  resetAnimationConfig: () => get().updateAnimationConfig(DEFAULT_ANIMATION_CONFIG),
+  resetAnimationConfig: () => {
+    const { themeId, customAccent, updateAnimationConfig } = get();
+    updateAnimationConfig({ ...DEFAULT_ANIMATION_CONFIG, ...lyricColors(themeId, customAccent) });
+  },
   initOverlayFromBackend: () => {
     void fetchOverlayConfig().then((cfg) => {
       if (cfg) set({ overlay: cfg });

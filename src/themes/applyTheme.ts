@@ -40,7 +40,7 @@ export function applyThemeTokens(
       localStorage.setItem(THEME_STORAGE_KEY, preset.id);
       if (customAccent) {
         localStorage.setItem(ACCENT_STORAGE_KEY, customAccent);
-      }
+      } else localStorage.removeItem(ACCENT_STORAGE_KEY);
     }
   } catch {
     // Ignore
@@ -55,22 +55,14 @@ export function applyThemeTokens(
   root.style.setProperty("--cad-elevated", preset.elevated);
   root.style.setProperty("--cad-text", preset.text);
   root.style.setProperty("--cad-muted", preset.muted);
-  root.style.setProperty("--cad-accent", customAccent || preset.accent);
+  const accent = customAccent && /^#[0-9a-f]{6}$/i.test(customAccent) ? customAccent : preset.accent;
+  const linearRgb = [1, 3, 5].map(index => {
+    const component = Number.parseInt(accent.slice(index, index + 2), 16) / 255;
+    return component <= .04045 ? component / 12.92 : ((component + .055) / 1.055) ** 2.4;
+  });
+  const luminance = linearRgb[0] * .2126 + linearRgb[1] * .7152 + linearRgb[2] * .0722;
+  root.style.setProperty("--cad-accent", accent);
+  root.style.setProperty("--cad-on-accent", luminance > .179 ? "#000000" : "#ffffff");
   root.style.setProperty("--cad-secondary", preset.secondary);
 
-  if (preset.mode === "light") {
-    root.style.setProperty("--cad-border", "rgba(36, 34, 31, 0.11)");
-    root.style.setProperty("--cad-border-strong", "rgba(36, 34, 31, 0.22)");
-    root.style.setProperty("--cad-glass", "rgba(244, 240, 232, 0.84)");
-    root.style.setProperty("--cad-island", "rgba(251, 249, 245, 0.94)");
-    root.style.setProperty("--cad-pill", "rgba(36, 34, 31, 0.06)");
-    root.style.setProperty("--cad-pill-hover", "rgba(36, 34, 31, 0.12)");
-  } else {
-    root.style.setProperty("--cad-border", "rgba(234, 229, 217, 0.09)");
-    root.style.setProperty("--cad-border-strong", "rgba(234, 229, 217, 0.18)");
-    root.style.setProperty("--cad-glass", "rgba(25, 25, 27, 0.78)");
-    root.style.setProperty("--cad-island", "rgba(20, 20, 22, 0.9)");
-    root.style.setProperty("--cad-pill", "rgba(234, 229, 217, 0.06)");
-    root.style.setProperty("--cad-pill-hover", "rgba(234, 229, 217, 0.12)");
-  }
 }

@@ -2,6 +2,7 @@ import React from "react";
 import { Minus, Square, X } from "lucide-react";
 import { CadennceLogo } from "@/components/ui/CadennceLogo";
 import { usePlayerStore } from "@/stores/playerStore";
+import { useNavigationStore } from "@/stores/navigationStore";
 
 async function withTauriWindow(
   action: (win: {
@@ -21,21 +22,18 @@ async function withTauriWindow(
 export const TitleBar: React.FC = () => {
   const isSampleData = usePlayerStore((s) => s.providerMode === "simulator");
   const sourceLabel = usePlayerStore((s) => s.connectionStatus === "connected" ? s.track.sourceLabel : "Windows Media");
+  const connected = usePlayerStore(s => s.connectionStatus === "connected");
+  const navigate = useNavigationStore(s => s.setRoute);
 
   return (
     <header
       data-tauri-drag-region
-      className="h-10 shrink-0 flex items-center justify-between px-4 border-b border-[var(--cad-border)] bg-[var(--cad-ink)]/85 backdrop-blur-xl select-none z-30"
+      className="app-titlebar"
     >
-      <div className="flex items-center gap-2.5 pointer-events-none">
-        <CadennceLogo size={18} />
-        <span className="font-editorial text-[17px] tracking-tight text-[var(--cad-text)] leading-none">
-          Cadennce
-        </span>
-        <span className="text-[10px] font-mono-time uppercase tracking-[0.14em] text-[var(--cad-muted)] ml-1">
-          · {isSampleData ? "Sample Studio" : sourceLabel}
-        </span>
-      </div>
+      <div className="app-wordmark"><CadennceLogo size={23} /><span>Cadennce</span></div>
+      <button type="button" className="app-source" title="Change playback source" onClick={() => navigate("settings")}>
+        <i data-connected={connected} aria-hidden="true" />{isSampleData ? "Sample playback" : sourceLabel}
+      </button>
 
       <div className="flex items-center gap-0.5" data-tauri-no-drag>
         <button

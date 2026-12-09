@@ -67,24 +67,9 @@ export const AlbumArtwork: React.FC<AlbumArtworkProps> = ({
         ) : (
           <>
             <div className="sleeve-print" aria-hidden="true" style={{ "--sleeve-ink": track.accentColor, "--sleeve-paper": track.secondaryColor } as React.CSSProperties} />
-            {isLarge && (
-              <div className="absolute inset-0 flex flex-col justify-between p-6 bg-gradient-to-t from-black/55 via-transparent to-white/[0.06]">
-                <div className="flex items-center justify-between text-[10px] font-mono uppercase tracking-[0.2em] text-white/70">
-                  <span>{track.year || "LIVE"}</span>
-                  <span>Cadennce</span>
-                </div>
-                <div>
-                  <div className="w-8 h-[2px] bg-white/60 mb-2.5" />
-                  <p className="font-editorial italic text-xl text-white/90 leading-tight">
-                    {track.album || track.title}
-                  </p>
-                </div>
-              </div>
-            )}
           </>
         )}
 
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-white/20 via-transparent to-black/30" />
       </div>
     </div>
   );

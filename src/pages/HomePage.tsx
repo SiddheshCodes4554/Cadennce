@@ -1,142 +1,80 @@
-import React from "react";
-import { Heart, Trash2 } from "lucide-react";
+import { useState } from "react";
+import { Bookmark, Clock3, Heart, Music2, Play, Trash2 } from "lucide-react";
 import { NowPlayingScene } from "@/components/player/NowPlayingScene";
+import { AlbumArtwork } from "@/components/ui/AlbumArtwork";
 import { usePlayerStore } from "@/stores/playerStore";
 import { useLibraryStore } from "@/stores/libraryStore";
 import { SAMPLE_TRACKS } from "@/services/music/sampleData";
-import { AlbumArtwork } from "@/components/ui/AlbumArtwork";
 import { formatTimeMs } from "@/engines/lyrics/timeline";
 
-export const HomePage: React.FC<{ view?: "home" | "now-playing" | "library" }> = ({ view = "home" }) => {
+export function HomePage() {
   const track = usePlayerStore(state => state.track);
   const simulator = usePlayerStore(state => state.providerMode === "simulator");
   const selectSample = usePlayerStore(state => state.selectSampleTrack);
-  const seek = usePlayerStore(state => state.seek);
+  return <div className="listening-page"><div className="workspace-content">
+    <NowPlayingScene />
+    {simulator && <section className="sample-queue" aria-label="Sample tracks">
+      <h2>Sample tracks</h2>
+      <div className="sample-track-list">{SAMPLE_TRACKS.map(({ track: sample }, index) => (
+        <button type="button" key={sample.id} aria-current={sample.id === track.id || undefined} onClick={() => selectSample(index)}>
+          <AlbumArtwork track={sample} size="sm" />
+          <span>{sample.title}<small>{sample.artist}</small></span><Play size={14} aria-hidden="true" />
+        </button>
+      ))}</div>
+    </section>}
+  </div></div>;
+}
+
+const libraryViews = [
+  { id: "history", label: "History", icon: Clock3 },
+  { id: "favorites", label: "Favorites", icon: Heart },
+  { id: "moments", label: "Saved lyrics", icon: Bookmark },
+] as const;
+
+export function LibraryPage() {
+  const [view, setView] = useState<typeof libraryViews[number]["id"]>("history");
+  const trackId = usePlayerStore(state => state.track.id);
   const canSeek = usePlayerStore(state => state.controls.seek);
+  const seek = usePlayerStore(state => state.seek);
   const history = useLibraryStore(state => state.history);
-  const favoriteIds = useLibraryStore(state => state.favoriteIds);
-  const savedMoments = useLibraryStore(state => state.savedMoments);
-  const toggleFavorite = useLibraryStore(state => state.toggleFavorite);
+  const favorites = useLibraryStore(state => state.favoriteIds);
+  const moments = useLibraryStore(state => state.savedMoments);
   const removeMoment = useLibraryStore(state => state.removeMoment);
+  const toggleFavorite = useLibraryStore(state => state.toggleFavorite);
+  const counts = { history: history.length, favorites: favorites.length, moments: moments.length };
+  const empty = { history: "Tracks appear here after you play them.", favorites: "Favorite a track in Now Playing to keep it here.", moments: "Save a lyric in Now Playing to revisit it here." };
 
-  return (
-    <div className="listening-page">
-      <div className="listening-spread max-w-6xl mx-auto">
-        {view === "library" ? <header className="spread-heading"><h1>Library</h1></header> : <NowPlayingScene />}
-        {/* Editorial Two-Column Listening Log & Saved Moments */}
-        {view !== "now-playing" && <section className="pt-8 border-t border-[var(--cad-border)] grid grid-cols-1 md:grid-cols-2 gap-10">
-          {/* Recently Played */}
-          <div className="space-y-3">
-            <div className="flex items-center justify-between">
-              <h2 className="text-[11px] font-mono-time uppercase tracking-[0.18em] text-[var(--cad-muted)]">
-                Listening History
-              </h2>
-              <span className="text-[11px] font-mono-time text-[var(--cad-muted)]">
-                {history.length}
-              </span>
-            </div>
-
-            {history.length === 0 ? (
-              <p className="text-xs text-[var(--cad-muted)] py-2">
-                Played tracks will appear here automatically.
-              </p>
-            ) : (
-              <ul className="divide-y divide-[var(--cad-border)]">
-                {history.slice(0, view === "library" ? history.length : 5).map((item) => (
-                  <li
-                    key={`${item.id}-${item.playedAt}`}
-                    className="py-2.5 flex items-center justify-between gap-4"
-                  >
-                    <div className="min-w-0">
-                      <p className="text-sm font-medium text-[var(--cad-text)] truncate">
-                        {item.title}
-                      </p>
-                      <p className="text-xs text-[var(--cad-muted)] truncate">
-                        {item.artist}
-                      </p>
-                    </div>
-                    <span className="text-[10px] font-mono-time uppercase text-[var(--cad-muted)] shrink-0">
-                      {item.sourceLabel}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-
-          {/* Saved Lyric Moments */}
-          <div className="space-y-3">
-            <div className="flex items-center justify-between">
-              <h2 className="text-[11px] font-mono-time uppercase tracking-[0.18em] text-[var(--cad-muted)]">
-                Saved Lyric Moments
-              </h2>
-              <span className="text-[11px] font-mono-time text-[var(--cad-muted)]">
-                {savedMoments.length}
-              </span>
-            </div>
-
-            {savedMoments.length === 0 ? (
-              <p className="text-xs text-[var(--cad-muted)] py-2">
-                Use the bookmark button in Now Playing to save a lyric.
-              </p>
-            ) : (
-              <ul className="divide-y divide-[var(--cad-border)]">
-                {savedMoments.slice(0, view === "library" ? savedMoments.length : 4).map((m) => (
-                  <li
-                    key={m.id}
-                    className="py-2.5 flex items-start justify-between gap-3"
-                  >
-                    <button
-                      type="button"
-                      onClick={() => {
-                        if (m.trackId === track.id) seek(m.timestampMs);
-                      }}
-                      disabled={m.trackId !== track.id || !canSeek}
-                      className="text-left min-w-0 group enabled:cursor-pointer"
-                    >
-                      <p className="font-editorial italic text-base text-[var(--cad-text)] group-hover:text-[var(--cad-accent)] transition-colors leading-snug">
-                        &ldquo;{m.text}&rdquo;
-                      </p>
-                      <p className="text-[11px] font-mono-time text-[var(--cad-muted)] mt-0.5">
-                        {m.trackTitle} · {formatTimeMs(m.timestampMs)}
-                      </p>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => removeMoment(m.id)}
-                      aria-label="Remove saved moment"
-                      className="p-1 text-[var(--cad-muted)] hover:text-rose-400 cursor-pointer shrink-0"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-        </section>}
-        {view === "now-playing" && simulator && <section className="next-tracks">
-          <h2 className="font-editorial text-3xl">Up next</h2>
-          {Array.from({ length: SAMPLE_TRACKS.length - 1 }, (_, offset) => {
-            const current = SAMPLE_TRACKS.findIndex(entry => entry.track.id === track.id);
-            const index = (current + offset + 1) % SAMPLE_TRACKS.length;
-            const next = SAMPLE_TRACKS[index].track;
-            return <button type="button" key={next.id} onClick={() => selectSample(index)}>
-              <AlbumArtwork track={next} size="sm" /><span>{next.title}<small>{next.artist}</small></span>
-              <span className="font-mono-time">{formatTimeMs(next.durationMs)}</span>
-            </button>;
-          })}
-        </section>}
-        {view === "library" && <section className="favorites-list">
-          <h2 className="font-editorial text-3xl">Favorites</h2>
-          {favoriteIds.length === 0 && <p className="text-sm text-[var(--cad-muted)]">Favorite a track in Now Playing to keep it here.</p>}
-          {favoriteIds.map(id => {
-            const item = history.find(entry => entry.id === id) ?? savedMoments.find(entry => entry.trackId === id);
-            const title = item && ("title" in item ? item.title : item.trackTitle);
-            return <div key={id}><span>{title || id}</span><button type="button" aria-label={"Remove " + (title || id) + " from favorites"} onClick={() => toggleFavorite(id)}><Heart size={16} fill="currentColor" /></button></div>;
-          })}
-        </section>}
-      </div>
+  return <div className="workspace-scroll"><div className="workspace-content">
+    <header className="workspace-heading"><h1>Library</h1></header>
+    <div className="library-filters" role="group" aria-label="Library sections">
+      {libraryViews.map(({ id, label, icon: Icon }) => <button key={id} type="button" aria-pressed={view === id} onClick={() => setView(id)}>
+        <Icon size={17} aria-hidden="true" />{label}<span>{counts[id]}</span>
+      </button>)}
     </div>
-  );
-};
+    {!counts[view] ? <p className="workspace-empty">{empty[view]}</p> : null}
+    {view === "history" && <ul className="library-list">
+      {history.map(item => <li key={`${item.id}-${item.playedAt}`}>
+        <Music2 aria-hidden="true" /><div><strong dir="auto">{item.title}</strong><small dir="auto">{item.artist}</small></div><small>{item.sourceLabel}</small>
+      </li>)}
+    </ul>}
+    {view === "favorites" && <ul className="library-list">
+      {favorites.map(id => {
+        const known = history.find(item => item.id === id);
+        const title = known?.title ?? moments.find(item => item.trackId === id)?.trackTitle ?? "Unknown track";
+        return <li key={id}><Music2 aria-hidden="true" /><div><strong dir="auto">{title}</strong><small dir="auto">{known?.artist}</small></div>
+          <button type="button" aria-label={`Remove ${title} from favorites`} onClick={() => toggleFavorite(id)}><Heart size={18} fill="currentColor" /></button>
+        </li>;
+      })}
+    </ul>}
+    {view === "moments" && <ul className="library-list">
+      {moments.map(moment => <li key={moment.id}>
+        <Bookmark aria-hidden="true" /><div>
+          {canSeek && trackId === moment.trackId
+            ? <button type="button" className="library-seek" onClick={() => seek(moment.timestampMs)} dir="auto">{moment.text}</button>
+            : <strong dir="auto">{moment.text}</strong>}
+          <small>{moment.trackTitle} · {formatTimeMs(moment.timestampMs)}</small>
+        </div><button type="button" onClick={() => removeMoment(moment.id)} aria-label="Remove saved lyric"><Trash2 size={18} /></button>
+      </li>)}
+    </ul>}
+  </div></div>;
+}

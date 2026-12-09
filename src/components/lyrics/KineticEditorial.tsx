@@ -23,16 +23,14 @@ export function KineticEditorial(props: LyricRendererProps) {
   return (
     <div className="kinetic-editorial cinematic-scene" data-layout={layout} data-precision={cue.precision}
       data-cue={id} data-script={isLatin ? "latin" : "any"} style={style}>
-      <div className="kinetic-light cinematic-decoration" aria-hidden="true" />
-      <div className="kinetic-rule cinematic-decoration" aria-hidden="true" />
-      {cue.previous && <span className="kinetic-echo cinematic-decoration cinematic-motion" aria-hidden="true" dir="auto">{cue.previous.text}</span>}
       <div className="kinetic-typeset" data-align={config.alignment}>
+        {!compact && <p className="kinetic-echo cinematic-decoration" aria-hidden="true" dir="auto">{cue.previous?.text}</p>}
         <p className="kinetic-hero cinematic-motion" dir="auto" aria-label={letters ? text : undefined}>
           {letters ? letters.map((letter, index) => (
             <span key={index} aria-hidden="true" className="kinetic-fragment cinematic-motion" style={{ "--letter": index } as CSSProperties}>{letter}</span>
           )) : text}
         </p>
-        {cue.next && <p className="kinetic-next cinematic-decoration cinematic-motion" dir="auto" aria-hidden="true">{cue.next.text}</p>}
+        {!compact && <p className="kinetic-next cinematic-decoration" dir="auto" aria-hidden="true">{cue.next?.text}</p>}
       </div>
     </div>
   );

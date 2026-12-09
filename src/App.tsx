@@ -2,6 +2,7 @@ import React, { useEffect } from "react";
 import { MotionConfig } from "framer-motion";
 import { TitleBar } from "@/components/ui/TitleBar";
 import { Sidebar } from "@/components/ui/Sidebar";
+import { WorkspaceTabs } from "@/components/ui/WorkspaceTabs";
 import { MiniPlayerBar } from "@/components/player/MiniPlayerBar";
 import { useNavigationStore } from "@/stores/navigationStore";
 import { selectDisplayedLyrics, selectEnglishDisplayMode, usePlayerStore } from "@/stores/playerStore";
@@ -14,7 +15,7 @@ import {
 } from "@/services/overlay/overlayBridge";
 import { exitNativeFullscreen } from "@/services/immersive/immersiveService";
 import { isEditableElement } from "@/hooks/useImmersiveMode";
-import { HomePage } from "@/pages/HomePage";
+import { HomePage, LibraryPage } from "@/pages/HomePage";
 import { LyricsStudioPage } from "@/pages/LyricsStudioPage";
 import { LyricsLabPage } from "@/pages/LyricsLabPage";
 import { AnimationGalleryPage } from "@/pages/AnimationGalleryPage";
@@ -182,11 +183,10 @@ export const App: React.FC = () => {
   const renderPage = () => {
     switch (activeRoute) {
       case "home":
-        return <HomePage />;
       case "now-playing":
-        return <HomePage view="now-playing" />;
+        return <HomePage />;
       case "library":
-        return <HomePage view="library" />;
+        return <LibraryPage />;
       case "studio":
         return <LyricsStudioPage />;
       case "lyrics-lab":
@@ -207,12 +207,13 @@ export const App: React.FC = () => {
   };
 
   return (
-    <MotionConfig reducedMotion="user"><div className="relative h-screen w-screen flex flex-col bg-[var(--cad-ink)] text-[var(--cad-text)] overflow-hidden">
+    <MotionConfig reducedMotion="user"><div className="app-shell">
       {activeRoute !== "immersive" && <TitleBar />}
-      <div className="flex-1 flex min-h-0 overflow-hidden relative z-10">
+      <div className="app-workspace">
         {activeRoute !== "immersive" && <Sidebar />}
-        <main data-page={activeRoute} className="flex-1 min-w-0 overflow-hidden relative">
-          <div key={activeRoute} className="page-entry h-full w-full">{renderPage()}</div>
+        <main data-page={activeRoute} className="app-main">
+          <WorkspaceTabs route={activeRoute} />
+          <div key={activeRoute} className="page-entry app-page">{renderPage()}</div>
         </main>
       </div>
       <MiniPlayerBar />

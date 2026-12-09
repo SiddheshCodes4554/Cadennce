@@ -104,7 +104,7 @@ export const LyricStage: React.FC<LyricStageProps> = ({
     if (instrumentalSettings.behavior === "indicator") {
       return (
         <div className="flex flex-col items-center justify-center gap-2 py-8 select-none">
-          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[var(--cad-pill)] border border-[var(--cad-border)] text-xs tracking-widest uppercase text-[var(--cad-muted)]">
+          <div className="inline-flex items-center gap-2 text-xs tracking-widest uppercase text-[var(--cad-muted)]">
             <span
               className={`w-1.5 h-1.5 rounded-full bg-[var(--cad-accent)] motion-reduce:animate-none ${
                 isPlaying ? "animate-pulse" : ""
