@@ -173,7 +173,7 @@ export const GeneralSettingsPage: React.FC = () => {
                   Bilingual &amp; Translation Display
                 </p>
                 <p className="text-xs text-zinc-400 mt-0.5">
-                  Show original script, translated lyrics, or both synchronized simultaneously.
+                  Choose how provided translations appear. Use Translate to English during playback to send lyric text to Google Translate when needed.
                 </p>
               </div>
               <select

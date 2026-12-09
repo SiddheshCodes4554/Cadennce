@@ -8,6 +8,7 @@ interface ImmersiveHeaderProps {
   composition: ImmersiveComposition;
   timingPrecision?: TimingPrecision;
   sourceLabel?: string;
+  lyricsAction?: React.ReactNode;
   onChangeComposition: (comp: ImmersiveComposition) => void;
   onExit: () => void;
   onInteractStart: () => void;
@@ -19,6 +20,7 @@ export const ImmersiveHeader: React.FC<ImmersiveHeaderProps> = ({
   composition,
   timingPrecision,
   sourceLabel,
+  lyricsAction,
   onChangeComposition,
   onExit,
   onInteractStart,
@@ -66,6 +68,7 @@ export const ImmersiveHeader: React.FC<ImmersiveHeaderProps> = ({
           composition={composition}
           onChange={onChangeComposition}
         />
+        {lyricsAction}
 
         {(sourceLabel || timingPrecision) && (
           <span className="hidden lg:inline-block px-2.5 py-1 rounded-full text-[10px] font-mono-time uppercase tracking-wider bg-white/[0.04] text-zinc-400 border border-white/[0.06]">

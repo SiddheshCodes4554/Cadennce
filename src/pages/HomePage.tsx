@@ -7,7 +7,8 @@ import {
   BookmarkPlus,
   Trash2,
 } from "lucide-react";
-import { usePlayerStore } from "@/stores/playerStore";
+import { selectDisplayedLyrics, selectEnglishDisplayMode, usePlayerStore } from "@/stores/playerStore";
+import { EnglishLyricsButton } from "@/components/lyrics/EnglishLyricsButton";
 import { useSettingsStore } from "@/stores/settingsStore";
 import { useNavigationStore } from "@/stores/navigationStore";
 import { useLibraryStore } from "@/stores/libraryStore";
@@ -20,7 +21,8 @@ import { formatTimeMs, getActiveLineIndex } from "@/engines/lyrics/timeline";
 export const HomePage: React.FC<{ view?: "home" | "now-playing" | "library" }> = ({ view = "home" }) => {
   const track = usePlayerStore((s) => s.track);
   const status = usePlayerStore((s) => s.status);
-  const lyrics = usePlayerStore((s) => s.lyrics);
+  const lyrics = usePlayerStore(selectDisplayedLyrics);
+  const languageMode = usePlayerStore(selectEnglishDisplayMode);
   const lyricsStatus = usePlayerStore((s) => s.lyricsStatus);
   const lyricsError = usePlayerStore((s) => s.lyricsError);
   const connectionStatus = usePlayerStore((s) => s.connectionStatus);
@@ -143,6 +145,7 @@ export const HomePage: React.FC<{ view?: "home" | "now-playing" | "library" }> =
                   <BookmarkPlus className="w-3.5 h-3.5" />
                 </button>
               )}
+              <EnglishLyricsButton />
             </div>
           </div>
 
@@ -160,6 +163,7 @@ export const HomePage: React.FC<{ view?: "home" | "now-playing" | "library" }> =
             ) : (
               <LyricStage
                 lyrics={lyrics}
+                languageMode={languageMode}
                 positionMs={positionMs}
                 isPlaying={status === "playing"}
                 config={{

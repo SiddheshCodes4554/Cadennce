@@ -4,7 +4,7 @@ import { TitleBar } from "@/components/ui/TitleBar";
 import { Sidebar } from "@/components/ui/Sidebar";
 import { MiniPlayerBar } from "@/components/player/MiniPlayerBar";
 import { useNavigationStore } from "@/stores/navigationStore";
-import { usePlayerStore } from "@/stores/playerStore";
+import { selectDisplayedLyrics, selectEnglishDisplayMode, usePlayerStore } from "@/stores/playerStore";
 import { useSettingsStore } from "@/stores/settingsStore";
 import { usePlaybackTimer } from "@/hooks/usePlaybackTimer";
 import { ANIMATION_STYLE_META } from "@/components/lyrics/types";
@@ -29,7 +29,10 @@ export const App: React.FC = () => {
   const activeRoute = useNavigationStore((s) => s.activeRoute);
   const setRoute = useNavigationStore((s) => s.setRoute);
   const track = usePlayerStore((s) => s.track);
-  const lyrics = usePlayerStore((s) => s.lyrics);
+  const lyrics = usePlayerStore(selectDisplayedLyrics);
+  const englishDisplayMode = usePlayerStore(selectEnglishDisplayMode);
+  const defaultLanguageMode = useSettingsStore((s) => s.general.languageMode);
+  const languageMode = englishDisplayMode ?? defaultLanguageMode;
   const status = usePlayerStore((s) => s.status);
   const connectionStatus = usePlayerStore((s) => s.connectionStatus);
   const playbackSpeed = usePlayerStore((s) => s.playbackSpeed);
@@ -79,7 +82,8 @@ export const App: React.FC = () => {
       void emitOverlaySyncState({
         connectionStatus: p.connectionStatus,
         track: p.track,
-        lyrics: p.lyrics,
+        lyrics: selectDisplayedLyrics(p),
+        languageMode: selectEnglishDisplayMode(p) ?? s.general.languageMode,
         status: p.status,
         positionMs: p.positionMs,
         playbackSpeed: p.playbackSpeed,
@@ -126,12 +130,13 @@ export const App: React.FC = () => {
       connectionStatus,
       track,
       lyrics,
+      languageMode,
       status,
       positionMs: p.positionMs,
       playbackSpeed,
       animationConfig,
     });
-  }, [connectionStatus, track, lyrics, status, playbackSpeed, animationConfig]);
+  }, [connectionStatus, track, lyrics, languageMode, status, playbackSpeed, animationConfig]);
 
   // A paused seek changes position without changing the playback status.
   useEffect(() => {
@@ -140,14 +145,16 @@ export const App: React.FC = () => {
       if (p.status === "playing" || p.status !== previous.status ||
           p.positionMs === previous.positionMs) return;
 
+      const s = useSettingsStore.getState();
       void emitOverlaySyncState({
         connectionStatus: p.connectionStatus,
         track: p.track,
-        lyrics: p.lyrics,
+        lyrics: selectDisplayedLyrics(p),
+        languageMode: selectEnglishDisplayMode(p) ?? s.general.languageMode,
         status: p.status,
         positionMs: p.positionMs,
         playbackSpeed: p.playbackSpeed,
-        animationConfig: useSettingsStore.getState().animationConfig,
+        animationConfig: s.animationConfig,
       });
     });
   }, []);
@@ -161,7 +168,8 @@ export const App: React.FC = () => {
       void emitOverlaySyncState({
         connectionStatus: p.connectionStatus,
         track: p.track,
-        lyrics: p.lyrics,
+        lyrics: selectDisplayedLyrics(p),
+        languageMode: selectEnglishDisplayMode(p) ?? s.general.languageMode,
         status: p.status,
         positionMs: p.positionMs,
         playbackSpeed: p.playbackSpeed,

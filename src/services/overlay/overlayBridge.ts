@@ -1,6 +1,7 @@
 import type {
   AnimationConfig,
   ConnectionStatus,
+  LanguageDisplayMode,
   LyricsTimeline,
   MonitorInfo,
   OverlayConfig,
@@ -13,6 +14,7 @@ export interface OverlaySyncPayload {
   connectionStatus: ConnectionStatus;
   track: TrackMetadata;
   lyrics: LyricsTimeline | null;
+  languageMode?: LanguageDisplayMode;
   status: PlaybackStatus;
   positionMs: number;
   playbackSpeed: number;

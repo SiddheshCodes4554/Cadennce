@@ -2,6 +2,7 @@ pub mod cache;
 pub mod commands;
 pub mod music;
 pub mod settings;
+mod translation;
 pub mod windows;
 
 use cache::CacheDb;
@@ -144,6 +145,7 @@ pub fn run() {
             commands::overlay_toggle_visibility,
             commands::overlay_toggle_click_through,
             commands::shortcuts_get_config,
+            translation::translate_lyric_chunk,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Cadennce Tauri application");

@@ -1,5 +1,5 @@
 import React from "react";
-import type { AnimationConfig, LyricsTimeline } from "@/types";
+import type { AnimationConfig, LanguageDisplayMode, LyricsTimeline } from "@/types";
 import {
   getTimelineSnapshot,
   getWordProgress,
@@ -30,6 +30,7 @@ interface LyricStageProps {
   onSeekLine?: (startTime: number) => void;
   compact?: boolean;
   transparent?: boolean;
+  languageMode?: LanguageDisplayMode;
 }
 
 function buildTranslatedSnapshot(snapshot: TimelineSnapshot): TimelineSnapshot {
@@ -54,11 +55,13 @@ export const LyricStage: React.FC<LyricStageProps> = ({
   onSeekLine,
   compact = false,
   transparent = false,
+  languageMode: preferredLanguageMode,
 }) => {
   const instrumentalSettings = useSettingsStore(
     (s) => s.general.instrumental
   );
-  const languageMode = useSettingsStore((s) => s.general.languageMode);
+  const defaultLanguageMode = useSettingsStore((s) => s.general.languageMode);
+  const languageMode = preferredLanguageMode ?? defaultLanguageMode;
 
   if (!lyrics || lyrics.lines.length === 0) {
     return (
@@ -180,7 +183,12 @@ export const LyricStage: React.FC<LyricStageProps> = ({
               : "justify-center"
           }`}
         >
-          {translation.words.map((w) => {
+          {translation.words.length === 0 ? (
+            <p lang={translation.language} dir="auto" className="text-sm sm:text-base text-[var(--cad-text)] opacity-90">
+              {translation.text}
+              {translation.machineTranslated && <span className="ml-2 text-xs text-[var(--cad-muted)]">· Google Translate</span>}
+            </p>
+          ) : translation.words.map((w) => {
             const p = getWordProgress(w, positionMs);
             return (
               <span

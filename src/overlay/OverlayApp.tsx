@@ -189,6 +189,7 @@ export const OverlayApp: React.FC = () => {
         ) : (
           <LyricStage
             lyrics={sync?.lyrics ?? null}
+            languageMode={sync?.languageMode}
             positionMs={localPosMs}
             isPlaying={sync?.status === "playing"}
             config={animConfig}

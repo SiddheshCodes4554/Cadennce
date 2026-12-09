@@ -4,9 +4,11 @@ import { DevelopmentSampleProvider } from "@/services/music/sampleProvider";
 import { WindowsGsmtcProvider } from "@/services/music/windowsProvider";
 import type { PlaybackSnapshot, Unsubscribe } from "@/services/music/provider";
 import { searchLyrics } from "@/services/lyrics/search";
+import { translateLyricsToEnglish } from "@/services/lyrics/englishTranslation";
 import { useLibraryStore } from "@/stores/libraryStore";
 import type {
   ConnectionStatus,
+  LanguageDisplayMode,
   LyricsStatus,
   LyricsTimeline,
   MusicProviderMode,
@@ -58,6 +60,9 @@ interface PlayerState {
   lyrics: LyricsTimeline | null;
   lyricsStatus: LyricsStatus;
   lyricsError?: string;
+  englishLyrics: LyricsTimeline | null;
+  englishLyricsStatus: "idle" | "loading" | "visible" | "hidden" | "unavailable" | "error";
+  toggleEnglishLyrics: () => void;
 
   status: PlaybackStatus;
   positionMs: number;
@@ -79,6 +84,12 @@ interface PlayerState {
   selectSampleTrack: (index: number) => void;
 }
 
+export const selectDisplayedLyrics = (state: PlayerState) =>
+  state.englishLyricsStatus === "visible" ? state.englishLyrics : state.lyrics;
+
+export const selectEnglishDisplayMode = (state: PlayerState): LanguageDisplayMode | undefined =>
+  state.englishLyricsStatus === "visible" ? "bilingual" : state.englishLyricsStatus === "hidden" ? "original" : undefined;
+
 const EMPTY_CONTROLS: SupportedControls = {
   play: false,
   pause: false,
@@ -92,6 +103,11 @@ const nowPerf = () =>
 
 export const usePlayerStore = create<PlayerState>((set, get) => {
   let lyricsRequest: AbortController | undefined;
+  let translationRequest: AbortController | undefined;
+  const resetTranslation = () => {
+    translationRequest?.abort();
+    set({ englishLyrics: null, englishLyricsStatus: "idle" });
+  };
   const handleSnapshot = (snap: PlaybackSnapshot) => {
     const prev = get();
     const incomingTrack = snap.track;
@@ -100,6 +116,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
 
     if (prev.providerMode === "simulator") {
       const entry = sampleProvider.getCurrentEntry();
+      if (entry.lyrics !== prev.lyrics) resetTranslation();
       useLibraryStore.getState().recordPlayed(entry.track);
       set({
         connectionStatus: snap.connectionStatus,
@@ -120,6 +137,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
 
     if (!incomingTrack) {
       lyricsRequest?.abort();
+      if (prev.lyrics) resetTranslation();
       set({
         connectionStatus: snap.connectionStatus,
         connectionReason: snap.connectionReason,
@@ -163,6 +181,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
       lyricsRequest?.abort();
       const request = new AbortController();
       lyricsRequest = request;
+      resetTranslation();
       set({ lyricsStatus: "loading", lyricsError: undefined, lyrics: null });
       void searchLyrics(incomingTrack, { signal: request.signal }).then((res) => {
         if (request.signal.aborted || get().providerMode !== "windows") {
@@ -183,6 +202,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
 
   const attachProvider = (mode: MusicProviderMode) => {
     lyricsRequest?.abort();
+    resetTranslation();
     if (mode === "windows") set({ lyricsStatus: "idle", lyrics: null });
     activeUnsubscribe?.();
     activeUnsubscribe = null;
@@ -205,6 +225,33 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
     track: SAMPLE_TRACKS[0].track,
     lyrics: SAMPLE_TRACKS[0].lyrics,
     lyricsStatus: "ready",
+    englishLyrics: null,
+    englishLyricsStatus: "idle",
+
+    toggleEnglishLyrics: () => {
+      const { lyrics, englishLyrics, englishLyricsStatus } = get();
+      if (!lyrics || englishLyricsStatus === "loading") return;
+      if (englishLyricsStatus === "visible") {
+        set({ englishLyricsStatus: "hidden" });
+        return;
+      }
+      if (englishLyrics) {
+        set({ englishLyricsStatus: "visible" });
+        return;
+      }
+      const request = new AbortController();
+      translationRequest = request;
+      set({ englishLyricsStatus: "loading" });
+      void translateLyricsToEnglish(lyrics, request.signal).then(timeline => {
+        if (request.signal.aborted || get().lyrics !== lyrics) return;
+        set({ englishLyrics: timeline, englishLyricsStatus: timeline ? "visible" : "unavailable" });
+      }).catch(() => {
+        if (!request.signal.aborted && get().lyrics === lyrics) {
+          request.abort();
+          set({ englishLyricsStatus: "error" });
+        }
+      });
+    },
 
     status: "playing",
     positionMs: 1800,

@@ -1,5 +1,6 @@
 import React, { useCallback } from "react";
-import { usePlayerStore } from "@/stores/playerStore";
+import { selectDisplayedLyrics, selectEnglishDisplayMode, usePlayerStore } from "@/stores/playerStore";
+import { EnglishLyricsButton } from "@/components/lyrics/EnglishLyricsButton";
 import { useSettingsStore } from "@/stores/settingsStore";
 import { useNavigationStore } from "@/stores/navigationStore";
 import { AlbumArtwork } from "@/components/ui/AlbumArtwork";
@@ -21,7 +22,8 @@ const COMPOSITION_ORDER: ImmersiveComposition[] = [
 export const ImmersiveModePage: React.FC = () => {
   const track = usePlayerStore((s) => s.track);
   const status = usePlayerStore((s) => s.status);
-  const lyrics = usePlayerStore((s) => s.lyrics);
+  const lyrics = usePlayerStore(selectDisplayedLyrics);
+  const languageMode = usePlayerStore(selectEnglishDisplayMode);
   const lyricsStatus = usePlayerStore((s) => s.lyricsStatus);
   const connectionStatus = usePlayerStore((s) => s.connectionStatus);
   const connectionReason = usePlayerStore((s) => s.connectionReason);
@@ -106,6 +108,7 @@ export const ImmersiveModePage: React.FC = () => {
     return (
       <LyricStage
         lyrics={lyrics}
+        languageMode={languageMode}
         positionMs={positionMs}
         isPlaying={isPlaying}
         config={{
@@ -133,6 +136,7 @@ export const ImmersiveModePage: React.FC = () => {
         composition={composition}
         timingPrecision={lyrics?.timingPrecision}
         sourceLabel={track.sourceLabel}
+        lyricsAction={<EnglishLyricsButton />}
         onChangeComposition={setComposition}
         onExit={handleExit}
         onInteractStart={onInteractStart}

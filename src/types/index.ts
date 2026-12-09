@@ -105,6 +105,7 @@ export interface LyricWord {
 export interface LyricTranslation {
   text: string;
   language?: string;
+  machineTranslated?: boolean;
   words: LyricWord[];
   timingPrecision: TimingPrecision;
 }

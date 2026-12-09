@@ -4,7 +4,7 @@ import type { LyricLine, LyricsTimeline } from "@/types";
 import type { Candidate, LyricsQuery, SyncQuality } from "./contracts";
 
 type Segment = { text: string; start: number; end?: number };
-type Row = Segment & { words: Segment[]; singer?: string; background?: boolean; translation?: string; romanization?: string };
+type Row = Segment & { words: Segment[]; singer?: string; background?: boolean; translation?: string; translationLanguage?: string; language?: string; romanization?: string };
 
 export function parseTime(value: string | null): number | undefined {
   if (!value) return;
@@ -53,6 +53,8 @@ export function ttmlRows(content: string): Row[] {
     const primary = {
       start, end, singer, text: main.textContent ?? "", words: readWords(main),
       translation: translations?.textContent ?? undefined, romanization: romanization?.textContent ?? undefined,
+      language: line.getAttributeNS("http://www.w3.org/XML/1998/namespace", "lang") ?? undefined,
+      translationLanguage: translations?.getAttributeNS("http://www.w3.org/XML/1998/namespace", "lang") ?? undefined,
     };
     return [primary, ...spans.flatMap(span => {
       const begin = parseTime(span.getAttribute("begin"));
@@ -155,11 +157,11 @@ export function normalizeLyrics(candidate: Candidate, query: LyricsQuery): { tim
     })) : buildEstimatedWords(id, row.text, row.start, end);
     if (segments.length) hasNativeWords = true;
     return {
-      id, startTime: row.start, endTime: end, text: row.text, words,
+      id, startTime: row.start, endTime: end, text: row.text, words, language: row.language,
       singer: row.singer, background: row.background, romanization: row.romanization,
       isInstrumental: isInstrumentalMarker(row.text),
       translation: row.translation ? {
-        text: row.translation, words: buildEstimatedWords(id + "-tr", row.translation, row.start, end),
+        text: row.translation, language: row.translationLanguage, words: buildEstimatedWords(id + "-tr", row.translation, row.start, end),
         timingPrecision: "estimated",
       } : undefined,
     };
