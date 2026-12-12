@@ -8,6 +8,7 @@
 
 <p align="center">
   <a href="https://github.com/SiddheshCodes4554/Cadennce/releases/latest/download/cadennce.exe"><img alt="Download for Windows x64" src="https://img.shields.io/badge/Windows_x64-Download_.exe-ff8056?style=for-the-badge&amp;labelColor=201c1b"></a>
+  <a href="https://github.com/SiddheshCodes4554/Cadennce/releases/latest/download/cadennce.dmg"><img alt="Download for macOS Universal" src="https://img.shields.io/badge/macOS_Universal-Download_.dmg-d8d0c5?style=for-the-badge&amp;labelColor=201c1b"></a>
   <a href="https://github.com/SiddheshCodes4554/Cadennce/releases/latest/download/cadennce.deb"><img alt="Download experimental Debian and Ubuntu package" src="https://img.shields.io/badge/Linux_preview-Download_.deb-fcc27c?style=for-the-badge&amp;labelColor=201c1b"></a>
 </p>
 
@@ -28,6 +29,7 @@ Keep listening in Spotify, VLC, or a browser. Cadennce follows the track your pl
 | Platform | Download | Installation |
 | --- | --- | --- |
 | Windows x64 | [cadennce.exe](https://github.com/SiddheshCodes4554/Cadennce/releases/latest/download/cadennce.exe) | Run the portable executable. Requires Microsoft Edge WebView2. |
+| macOS (Apple Silicon & Intel) | [cadennce.dmg](https://github.com/SiddheshCodes4554/Cadennce/releases/latest/download/cadennce.dmg) | Open the disk image and drag **Cadennce** to Applications. Supports Spotify and Apple Music. |
 | Debian / Ubuntu · experimental | [cadennce.deb](https://github.com/SiddheshCodes4554/Cadennce/releases/latest/download/cadennce.deb) | From the download folder, run `sudo apt install ./cadennce.deb`, then open Cadennce from the app menu. |
 
 1. Start a song in a player that shares a Windows media session or a Linux MPRIS session.
@@ -89,6 +91,14 @@ npm run tauri build -- --no-bundle
 ```
 
 The portable app is written to `src-tauri/target/release/cadennce.exe`.
+
+**macOS** needs Xcode Command Line Tools and stable Rust (`aarch64-apple-darwin` and `x86_64-apple-darwin` targets for universal builds).
+
+```sh
+npm run tauri build -- --target universal-apple-darwin --bundles dmg
+```
+
+The disk image is written to `src-tauri/target/universal-apple-darwin/release/bundle/dmg/`.
 
 **Linux** needs Python 3.9+ to package the app. Install the resulting package with apt to resolve the desktop dependencies.
 
