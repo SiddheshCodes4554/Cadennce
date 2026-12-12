@@ -322,7 +322,211 @@ mod win_impl {
     }
 }
 
-#[cfg(not(target_os = "windows"))]
+#[cfg(target_os = "macos")]
+mod win_impl {
+    use super::*;
+    use std::process::Command;
+
+    const QUERY_JXA: &str = r#"
+const se = Application("System Events");
+const running = se.processes.name();
+const candidates = [
+  { proc: "Spotify", appId: "com.spotify.client", displayName: "Spotify" },
+  { proc: "Music", appId: "com.apple.Music", displayName: "Apple Music" },
+];
+const sessions = [];
+for (const c of candidates) {
+  if (!running.includes(c.proc)) continue;
+  try {
+    const app = Application(c.proc);
+    const rawState = String(app.playerState()).toLowerCase();
+    const status = rawState === "playing" ? "playing" : rawState === "paused" ? "paused" : "stopped";
+    let track = null;
+    if (status === "playing" || status === "paused") {
+      const t = app.currentTrack();
+      const rawDur = Number(t.duration()) || 0;
+      const durMs = c.proc === "Spotify" ? Math.round(rawDur) : Math.round(rawDur * 1000);
+      const posMs = Math.round((Number(app.playerPosition()) || 0) * 1000);
+      let artUrl = null;
+      if (c.proc === "Spotify") {
+        try { artUrl = t.artworkUrl() || null; } catch (_) {}
+      }
+      track = {
+        title: String(t.name() || ""),
+        artist: String(t.artist() || ""),
+        album: String(t.album() || ""),
+        positionMs: Math.max(0, posMs),
+        durationMs: Math.max(0, durMs),
+        artworkUrl: artUrl,
+      };
+    }
+    sessions.push({
+      appId: c.appId,
+      displayName: c.displayName,
+      status,
+      track,
+    });
+  } catch (_) {}
+}
+JSON.stringify(sessions);
+"#;
+
+    #[derive(serde::Deserialize)]
+    #[serde(rename_all = "camelCase")]
+    struct MacTrack {
+        title: String,
+        artist: String,
+        album: String,
+        position_ms: u64,
+        duration_ms: u64,
+        artwork_url: Option<String>,
+    }
+
+    #[derive(serde::Deserialize)]
+    #[serde(rename_all = "camelCase")]
+    struct MacSession {
+        app_id: String,
+        display_name: String,
+        status: String,
+        track: Option<MacTrack>,
+    }
+
+    fn parse_status(s: &str) -> PlaybackStatus {
+        match s {
+            "playing" => PlaybackStatus::Playing,
+            "paused" => PlaybackStatus::Paused,
+            "stopped" => PlaybackStatus::Stopped,
+            _ => PlaybackStatus::Unknown,
+        }
+    }
+
+    fn query_sessions() -> Vec<MacSession> {
+        let Ok(out) = Command::new("osascript")
+            .args(["-l", "JavaScript", "-e", QUERY_JXA])
+            .output()
+        else {
+            return Vec::new();
+        };
+        if !out.status.success() {
+            return Vec::new();
+        }
+        serde_json::from_slice(&out.stdout).unwrap_or_default()
+    }
+
+    fn pick_active<'a>(
+        sessions: &'a [MacSession],
+        preferred_app: Option<&str>,
+    ) -> Option<&'a MacSession> {
+        if let Some(pref) = preferred_app {
+            let pref_lower = pref.to_lowercase();
+            if let Some(found) = sessions
+                .iter()
+                .find(|s| s.app_id.to_lowercase() == pref_lower || s.display_name.to_lowercase() == pref_lower)
+            {
+                return Some(found);
+            }
+        }
+        sessions
+            .iter()
+            .find(|s| s.status == "playing")
+            .or_else(|| sessions.iter().find(|s| s.status == "paused"))
+            .or_else(|| sessions.first())
+    }
+
+    pub fn capture_snapshot(preferred_app: Option<&str>) -> MediaSessionSnapshot {
+        let sessions = query_sessions();
+        let Some(active) = pick_active(&sessions, preferred_app) else {
+            return MediaSessionSnapshot::default();
+        };
+
+        let status = parse_status(&active.status);
+        let session_infos = sessions
+            .iter()
+            .map(|s| MusicSessionInfo {
+                app_id: s.app_id.clone(),
+                display_name: s.display_name.clone(),
+                status: parse_status(&s.status),
+                is_active: s.app_id == active.app_id,
+            })
+            .collect();
+
+        let (title, artist, album, position_ms, duration_ms, artwork_data_url) =
+            if let Some(ref t) = active.track {
+                (
+                    (!t.title.is_empty()).then(|| t.title.clone()),
+                    (!t.artist.is_empty()).then(|| t.artist.clone()),
+                    (!t.album.is_empty()).then(|| t.album.clone()),
+                    t.position_ms,
+                    t.duration_ms,
+                    t.artwork_url.clone(),
+                )
+            } else {
+                (None, None, None, 0, 0, None)
+            };
+
+        MediaSessionSnapshot {
+            connected: true,
+            app_id: Some(active.app_id.clone()),
+            source_app: Some(active.display_name.clone()),
+            title,
+            artist,
+            album,
+            artwork_data_url,
+            status,
+            position_ms,
+            duration_ms,
+            controls: SupportedControls {
+                play: true,
+                pause: true,
+                next: true,
+                previous: true,
+                seek: true,
+            },
+            sessions: session_infos,
+        }
+    }
+
+    pub fn send_control(
+        preferred_app: Option<&str>,
+        action: &str,
+        position_ms: Option<u64>,
+    ) -> Result<(), String> {
+        let sessions = query_sessions();
+        let active = pick_active(&sessions, preferred_app)
+            .ok_or_else(|| "No active media player found".to_string())?;
+        let proc_name = if active.app_id == "com.spotify.client" {
+            "Spotify"
+        } else {
+            "Music"
+        };
+
+        let script = match action {
+            "play" => format!("Application({proc_name:?}).play()"),
+            "pause" => format!("Application({proc_name:?}).pause()"),
+            "toggle" => format!("Application({proc_name:?}).playpause()"),
+            "next" => format!("Application({proc_name:?}).nextTrack()"),
+            "previous" => format!("Application({proc_name:?}).previousTrack()"),
+            "seek" => {
+                let pos_sec = position_ms
+                    .ok_or_else(|| "seek requires positionMs".to_string())? as f64
+                    / 1000.0;
+                format!("Application({proc_name:?}).playerPosition = {pos_sec:.3}")
+            }
+            _ => return Err(format!("Unsupported media control action: {action}")),
+        };
+
+        let out = Command::new("osascript")
+            .args(["-l", "JavaScript", "-e", &script])
+            .output()
+            .map_err(|e| e.to_string())?;
+        if !out.status.success() {
+            return Err(String::from_utf8_lossy(&out.stderr).trim().to_string());
+        }
+        Ok(())
+    }
+}
+
+#[cfg(not(any(target_os = "windows", target_os = "macos")))]
 mod win_impl {
     use super::*;
 
