@@ -1,3 +1,4 @@
+import { isLinuxDesktop, linuxRequest } from "@/services/linuxDesktop";
 import type {
   MusicProvider,
   MusicEventCallback,
@@ -60,6 +61,7 @@ export function mapGsmtcSnapshot(raw: RawGsmtcSnapshot): PlaybackSnapshot {
     return {
       connectionStatus: "no-session",
       connectionReason:
+        isLinuxDesktop ? "Start playback in an MPRIS player such as Spotify, VLC or a browser." :
         "No active Windows media session detected. Start playing music in Spotify, Apple Music, or a browser.",
       track: null,
       status: "stopped",
@@ -103,6 +105,7 @@ export function mapGsmtcSnapshot(raw: RawGsmtcSnapshot): PlaybackSnapshot {
 }
 
 export class WindowsGsmtcProvider implements MusicProvider {
+  private preferred: string | null = null;
   readonly id = "windows-gsmtc";
   readonly name = "Windows Media (GSMTC)";
 
@@ -121,6 +124,10 @@ export class WindowsGsmtcProvider implements MusicProvider {
   }
 
   async getPlaybackState(): Promise<PlaybackSnapshot> {
+    if (isLinuxDesktop) {
+      const raw = await linuxRequest<RawGsmtcSnapshot>("snapshot", { preferred: this.preferred });
+      return mapGsmtcSnapshot(raw);
+    }
     if (!isTauriRuntime()) return this.unavailableSnapshot();
     const { invoke } = await import("@tauri-apps/api/core");
     const raw = await invoke<RawGsmtcSnapshot>("gsmtc_get_snapshot");
@@ -138,6 +145,7 @@ export class WindowsGsmtcProvider implements MusicProvider {
   }
 
   private async control(action: string, positionMs?: number): Promise<void> {
+    if (isLinuxDesktop) return linuxRequest<void>("control", { action, positionMs });
     if (!isTauriRuntime()) return;
     const { invoke } = await import("@tauri-apps/api/core");
     await invoke("gsmtc_control", { action, positionMs: positionMs ?? null });
@@ -160,12 +168,27 @@ export class WindowsGsmtcProvider implements MusicProvider {
   }
 
   async setPreferredApp(appId: string | null): Promise<void> {
+    if (isLinuxDesktop) { this.preferred = appId; return; }
     if (!isTauriRuntime()) return;
     const { invoke } = await import("@tauri-apps/api/core");
     await invoke("gsmtc_set_preferred_app", { appId });
   }
 
   subscribe(callback: MusicEventCallback): Unsubscribe {
+    if (isLinuxDesktop) {
+      let stopped = false;
+      let timer: ReturnType<typeof setTimeout>;
+      const poll = async () => {
+        const snapshot = await this.getPlaybackState().catch(() => ({
+          ...this.unavailableSnapshot(), connectionReason: "Unable to reach the Linux media session bus.",
+        }));
+        if (stopped) return;
+        callback(snapshot);
+        timer = setTimeout(poll, snapshot.status === "playing" ? 500 : 900);
+      };
+      void poll();
+      return () => { stopped = true; clearTimeout(timer); };
+    }
     if (!isTauriRuntime()) {
       callback(this.unavailableSnapshot());
       return () => {};
