@@ -11,13 +11,10 @@ import { ListeningStylePicker } from "@/components/lyrics/ListeningStylePicker";
 import { ImmersiveHeader } from "@/components/immersive/ImmersiveHeader";
 import { ImmersiveControls } from "@/components/immersive/ImmersiveControls";
 import { useImmersiveMode } from "@/hooks/useImmersiveMode";
-import type { ImmersiveComposition } from "@/types";
-
-const COMPOSITION_ORDER: ImmersiveComposition[] = [
-  "split",
-  "centered",
-  "minimal",
-];
+import { COMPOSITIONS } from "@/components/immersive/CompositionSwitcher";
+import { OutputVolume } from "@/components/immersive/OutputVolume";
+import { Maximize2, Minimize2 } from "lucide-react";
+import { Turntable } from "@/components/immersive/Turntable";
 
 export const ImmersiveModePage: React.FC = () => {
   const track = usePlayerStore((s) => s.track);
@@ -54,17 +51,20 @@ export const ImmersiveModePage: React.FC = () => {
     [controls.seek, seek]
   );
 
+  const fullDeck = composition === "vinyl-full";
+  const vinyl = fullDeck || composition === "vinyl";
   const handleNextStyle = useCallback(() => {
+    if (vinyl) return;
     const idx = ANIMATION_STYLE_META.findIndex(
       (s) => s.id === animationConfig.style
     );
     const next = ANIMATION_STYLE_META[(idx + 1) % ANIMATION_STYLE_META.length];
     setStyle(next.id);
-  }, [animationConfig.style, setStyle]);
+  }, [animationConfig.style, setStyle, vinyl]);
 
   const handleNextComposition = useCallback(() => {
-    const idx = COMPOSITION_ORDER.indexOf(composition);
-    setComposition(COMPOSITION_ORDER[(idx + 1) % COMPOSITION_ORDER.length]);
+    const idx = COMPOSITIONS.findIndex(item => item.id === composition);
+    setComposition(COMPOSITIONS[(idx + 1) % COMPOSITIONS.length].id);
   }, [composition, setComposition]);
 
   const { controlsVisible, revealControls, onInteractStart, onInteractEnd } =
@@ -88,11 +88,16 @@ export const ImmersiveModePage: React.FC = () => {
     <div className="listening-immersive" data-controls-visible={controlsVisible}
       data-composition={composition} style={listeningColors(track)}
       onMouseMove={revealControls} onClick={revealControls} onFocusCapture={revealControls}>
-      <ListeningBackdrop track={track} />
+      {!fullDeck && <ListeningBackdrop track={track} />}
       <ImmersiveHeader
         visible={controlsVisible}
         composition={composition}
-        lyricsAction={<><ListeningStylePicker /><EnglishLyricsButton /></>}
+        lyricsAction={vinyl ? (
+          <button type="button" className="listening-action"
+            onClick={() => setComposition(fullDeck ? "vinyl" : "vinyl-full")}>
+            {fullDeck ? <><Minimize2 size={16} /> Framed</> : <><Maximize2 size={16} /> Fullscreen</>}
+          </button>
+        ) : <><ListeningStylePicker /><EnglishLyricsButton /></>}
         onChangeComposition={setComposition}
         onExit={handleExit}
         onInteractStart={onInteractStart}
@@ -100,33 +105,41 @@ export const ImmersiveModePage: React.FC = () => {
       />
 
       <div className="listening-immersive-stage" data-immersive-stage>
-        <div className="listening-immersive-composition">
-          {connected && composition !== "minimal" && (
-            <div className="listening-immersive-track">
-              {composition === "split" && <AlbumArtwork track={track} size="hero" />}
-              <div><h1 dir="auto">{track.title}</h1><p dir="auto">{track.artist}</p></div>
+        {vinyl ? (
+          <Turntable track={connected ? track : null} playing={connected && isPlaying} />
+        ) : (
+          <div className="listening-immersive-composition">
+            {connected && composition !== "minimal" && (
+              <div className="listening-immersive-track">
+                {composition === "split" && <AlbumArtwork track={track} size="hero" />}
+                <div><h1 dir="auto">{track.title}</h1><p dir="auto">{track.artist}</p></div>
+              </div>
+            )}
+            <div className="listening-immersive-lyrics" key={track.id}>
+              {!connected ? <p role="status" className="listening-message">{connectionReason || "Waiting for music…"}</p> :
+                lyricsStatus === "loading" ? <p role="status" className="listening-message">Finding lyrics…</p> :
+                lyricsStatus === "error" ? <p role="status" className="listening-message">{lyricsError ?? "Lyrics could not be loaded."}</p> :
+                <LyricStage lyrics={lyrics} languageMode={languageMode} positionMs={positionMs} isPlaying={isPlaying}
+                  config={{ ...animationConfig, fontSizePx: animationConfig.fontSizePx * 1.7,
+                    alignment: composition === "split" ? "left" : "center" }} />}
             </div>
-          )}
-          <div className="listening-immersive-lyrics" key={track.id}>
-            {!connected ? <p role="status" className="listening-message">{connectionReason || "Waiting for music…"}</p> :
-              lyricsStatus === "loading" ? <p role="status" className="listening-message">Finding lyrics…</p> :
-              lyricsStatus === "error" ? <p role="status" className="listening-message">{lyricsError ?? "Lyrics could not be loaded."}</p> :
-              <LyricStage lyrics={lyrics} languageMode={languageMode} positionMs={positionMs} isPlaying={isPlaying}
-                config={{ ...animationConfig, fontSizePx: animationConfig.fontSizePx * 1.7,
-                  alignment: composition === "split" ? "left" : "center" }} />}
           </div>
-        </div>
+        )}
       </div>
 
       <div data-immersive-transport className="listening-immersive-transport">
+        {fullDeck && <div className="deck-track">
+          <h1 dir="auto">{connected ? track.title : "Waiting for music"}</h1>
+          {connected && <p dir="auto">{track.artist}</p>}
+        </div>}
         <ImmersiveControls
-          visible={controlsVisible}
+          visible={vinyl || controlsVisible}
           status={status}
           positionMs={positionMs}
           durationMs={connected ? track.durationMs : 0}
-          accentColor="var(--listening-accent)"
+          accentColor={fullDeck ? "#ffb478" : "var(--listening-accent)"}
           controls={controls}
-          activeStyleName={activeStyleName}
+          activeStyleName={vinyl ? undefined : activeStyleName}
           onTogglePlay={togglePlay}
           onPrevious={prevTrack}
           onNext={nextTrack}
@@ -135,6 +148,7 @@ export const ImmersiveModePage: React.FC = () => {
           onInteractStart={onInteractStart}
           onInteractEnd={onInteractEnd}
         />
+        {vinyl && <OutputVolume />}
       </div>
     </div>
   );

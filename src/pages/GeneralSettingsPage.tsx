@@ -1,3 +1,4 @@
+import { isLinuxDesktop } from "@/services/linuxDesktop";
 import React from "react";
 import { useSettingsStore } from "@/stores/settingsStore";
 import { usePlayerStore } from "@/stores/playerStore";
@@ -31,13 +32,13 @@ export const GeneralSettingsPage: React.FC = () => {
             <div>
               <p className="text-sm font-medium text-zinc-100">Music Source</p>
               <p className="text-xs text-zinc-400 mt-0.5">
-                Switch between live Windows GSMTC media sessions and the built-in simulator.
+                Switch between live desktop media sessions and the built-in simulator.
               </p>
             </div>
             <div className="settings-switch" role="group" aria-label="Music source">
               {(
                 [
-                  { id: "windows", label: "Windows Media" },
+                  { id: "windows", label: isLinuxDesktop ? "Linux media" : "Windows Media" },
                   { id: "simulator", label: "Dev Simulator" },
                 ] as { id: MusicProviderMode; label: string }[]
               ).map((m) => (
@@ -103,6 +104,7 @@ export const GeneralSettingsPage: React.FC = () => {
 
         {/* Desktop Lifecycle */}
         <div className="settings-section divide-y divide-[var(--cad-border)]">
+          {!isLinuxDesktop && <>
           <div className="p-5 flex items-center justify-between gap-4">
             <div>
               <p className="text-sm font-medium text-zinc-100">
@@ -161,6 +163,7 @@ export const GeneralSettingsPage: React.FC = () => {
             </button>
           </div>
 
+          </>}
           <div className="p-5 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
