@@ -6,10 +6,8 @@
 //! dispatch transport controls (play, pause, next, previous, seek).
 
 use crate::music::{
-    detect_image_mime, friendly_app_name, MediaSessionSnapshot, MusicSessionInfo,
-    PlaybackStatus, SupportedControls,
+    MediaSessionSnapshot, MusicSessionInfo, PlaybackStatus, SupportedControls,
 };
-use base64::{engine::general_purpose::STANDARD as BASE64, Engine as _};
 use std::sync::Arc;
 use tauri::{AppHandle, Emitter};
 use tokio::sync::RwLock;
@@ -23,6 +21,8 @@ pub struct GsmtcState {
 #[cfg(target_os = "windows")]
 mod win_impl {
     use super::*;
+    use crate::music::{detect_image_mime, friendly_app_name};
+    use base64::{engine::general_purpose::STANDARD as BASE64, Engine as _};
     use windows::Media::Control::{
         GlobalSystemMediaTransportControlsSession,
         GlobalSystemMediaTransportControlsSessionManager,
