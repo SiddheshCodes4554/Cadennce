@@ -1,0 +1,201 @@
+[data-composition^="vinyl"] .listening-immersive-stage {
+  display:grid;
+  place-items:center;
+  grid-template-columns:minmax(0,1fr);
+  grid-template-rows:minmax(0,1fr);
+}
+.turntable, .listening-immersive[data-composition="vinyl-full"] {
+  background:
+    linear-gradient(108deg,#ffdeba32,transparent 36%,#17080335 84%),
+    repeating-linear-gradient(1deg,#391a0e33 0 1px,transparent 1px 4px),
+    repeating-linear-gradient(-2deg,#da8c5338 0 2px,transparent 2px 7px),
+    linear-gradient(#ac7048,#754327 40%,#a4643d 82%,#774023);
+}
+.turntable {
+  position:relative;
+  isolation:isolate;
+  width:min(94cqw, 122cqh, 76rem);
+  aspect-ratio:4 / 3;
+  margin:0;
+  border-radius:3.5% / 4.67%;
+  box-shadow:inset 0 2px 2px #ffdfb978,inset 0 -3px 4px #260f07a8,
+    0 5px 0 #482815,0 13px 24px #0005,0 30px 70px #0004;
+}
+.turntable-bed {
+  position:absolute;
+  inset:4% 3%;
+  border-radius:2.1% / 2.9%;
+  background:linear-gradient(128deg,#393b3e,#222427 50%,#161719);
+  box-shadow:0 -2px 4px #1e0e06,0 1px 1px #ffd9a26b,inset 0 0 0 1px #050507,inset 1px 2px 1px #ffffff30;
+}
+.turntable-hardware {position:absolute; inset:0; width:100%; height:100%; pointer-events:none}
+/* Centre (302, 300), radius 254. The nearest edge of the bed is 22 units away. */
+.turntable-platter {
+  position:absolute;
+  width:63.5%;
+  aspect-ratio:1;
+  left:6%;
+  top:50%;
+  translate:0 -50%;
+  border-radius:50%;
+  background:conic-gradient(from 28deg,#6e6c67,#eae7db,#444549,#888783,#f4eee4,#616264,#6e6c67);
+  box-shadow:0 0 0 3px #08090a,0 8px 12px #000a;
+}
+.turntable-disc {
+  position:absolute;
+  inset:1.35%;
+  border-radius:50%;
+  background:
+    radial-gradient(circle,transparent 58%,#010205 58.3%,transparent 59%,transparent 66%,#030406 66.3%,transparent 67%),
+    repeating-radial-gradient(circle,#ffffff10 0 .55px,transparent .8px 2.3px),
+    repeating-radial-gradient(circle,#030407 0 1px,transparent 2px 24px),
+    #0b0e12;
+  box-shadow:0 0 0 2px #08090b,inset 0 0 0 1px #ffffff35,inset 0 0 0 6px #07090c;
+  animation:turntable-spin 1.8s linear infinite paused;
+}
+.turntable[data-playing=true] .turntable-disc {animation-play-state:running}
+.turntable-platter::after {
+  content:""; position:absolute; inset:1.45%; border-radius:50%; pointer-events:none;
+  background:conic-gradient(from 25deg,transparent 0deg,#a6c6ec0a 14deg,#dbe9ff3d 38deg,#b4c5ff12 51deg,transparent 70deg 145deg,#ffffff12 158deg,transparent 171deg 184deg,#7893b519 204deg,#f5fbff38 219deg,transparent 249deg 320deg,#ffffff14 334deg,transparent);
+  mask-image:radial-gradient(circle,transparent 24%,black 28%);
+}
+.turntable-label {
+  position:absolute; inset:33%; border-radius:50%; overflow:hidden;
+  background:#edbb70;
+  box-shadow:0 0 0 2px #050507,0 0 0 5px #22252b,0 0 0 11px #0b0c10,0 0 0 12px #33363b;
+}
+.turntable-label > * {display:block;width:100%;height:100%;object-fit:cover}
+.turntable-label::after {content:"";position:absolute;inset:26%;border-radius:50%;box-shadow:0 0 0 1px #fff3,inset 0 1px 3px #0003}
+.turntable-arm {transform-origin:0 0;transition:transform .85s cubic-bezier(.4,0,.2,1);filter:drop-shadow(4px 6px 3px #0009)}
+.turntable[data-playing=true] .turntable-arm {transform:rotate(34deg)}
+.turntable-led {fill:#703f2d}
+.turntable[data-playing=true] .turntable-led {fill:#ff8651;filter:drop-shadow(0 0 5px #ff672a)}
+@keyframes turntable-spin {to {transform:rotate(1turn)}}
+@media (prefers-reduced-motion:reduce) {
+  .turntable-disc {animation:none}
+  .turntable-arm {transition:none}
+}
+
+/* The full deck uses one continuous bed under the mechanism and transport. */
+.listening-immersive[data-composition="vinyl-full"] {
+  --listening-lyric:#fff4e4;
+  --rim: 2.1vmin;
+  padding: var(--rim);
+  grid-template-columns: minmax(0, 1fr) clamp(272px, 24vw, 32rem);
+  grid-template-rows: minmax(0, 1fr);
+}
+[data-composition="vinyl-full"]::before {
+  content:"";
+  position:absolute;
+  inset:var(--rim);
+  border-radius:1.3vmin;
+  background:linear-gradient(125deg,#393b3e,#222427 50%,#161719);
+  box-shadow:0 -2px 4px #1e0e06,0 1px 1px #ffd9a26b,inset 0 0 0 1px #050507;
+}
+[data-composition="vinyl-full"] .listening-immersive-stage { padding:0; }
+[data-composition="vinyl-full"] .turntable {
+  width:min(100cqw, 133.333cqh);
+  background:none;
+  box-shadow:none;
+}
+[data-composition="vinyl-full"] .turntable-bed,
+[data-composition="vinyl-full"] .listening-immersive-header > :last-child { display:none; }
+[data-composition="vinyl-full"] .listening-immersive-header {
+  position:absolute;
+  top:calc(var(--rim) + 12px);
+  right:calc(var(--rim) + 12px);
+  left:calc(var(--rim) + 12px);
+  justify-content:flex-end;
+  pointer-events:none;
+  z-index:4;
+}
+[data-composition="vinyl-full"] .listening-immersive-header > .opacity-100 { pointer-events:auto; }
+[data-composition="vinyl-full"] .listening-immersive-transport {
+  display:grid;
+  align-content:center;
+  grid-template-columns:minmax(0,1fr);
+  gap:clamp(16px,4vh,60px);
+  padding:0 clamp(14px,2vw,44px);
+  margin-block:5vh;
+  border-left:1px solid #ffffff1f;
+  box-shadow:-1px 0 #0005;
+  color:#fff4e4;
+}
+.deck-track {text-align:center}
+.deck-track h1, .deck-track p {
+  display:-webkit-box;
+  -webkit-box-orient:vertical;
+  -webkit-line-clamp:2;
+  overflow:hidden;
+  overflow-wrap:anywhere;
+}
+.deck-track h1 {font:500 clamp(24px,2.3vw,56px)/1.18 Georgia,serif;letter-spacing:-.035em}
+.deck-track p {margin-top:.5em;color:#c9bfb1;font-size:clamp(14px,1vw,22px)}
+[data-composition="vinyl-full"] .listening-immersive-buttons {
+  margin-top:1.5vh;
+  background:none;
+  border:none;
+  gap:clamp(8px,1.25vw,28px);
+  padding:0;
+}
+[data-composition="vinyl-full"] .listening-immersive-buttons button,
+.deck-volume button {
+  display:grid;
+  place-items:center;
+  grid-template: 1fr / 1fr;
+  padding:0;
+  width:40px;height:40px;
+  border-radius:50%;
+  background:linear-gradient(#414246,#25262a);
+  color:#fff4e4;
+  box-shadow:inset 0 1px #ffffff38,0 0 0 2px #121315,0 4px 6px #0005;
+}
+[data-composition="vinyl-full"] .listening-immersive-buttons button:nth-child(2) {
+  width:clamp(56px,4.7vw,88px);
+  height:auto;
+  aspect-ratio:1;
+  background:linear-gradient(135deg,#ffe5b4,#ff995e);
+  color:#2e1a10;
+}
+[data-composition="vinyl-full"] .listening-immersive-buttons svg {width:19px;height:19px}
+[data-composition^="vinyl"] .listening-immersive-transport button:disabled {opacity:.4}
+[data-composition^="vinyl"] .listening-immersive-transport button:enabled:hover {filter:brightness(1.2);cursor:pointer}
+[data-composition="vinyl-full"] .listening-immersive-buttons button:nth-child(2) svg {width:40%;height:40%}
+[data-composition="vinyl-full"] .cadennce-slider {min-width:0}
+.deck-volume {
+  display:grid;
+  grid-template-columns:auto minmax(0,1fr) 4em;
+  align-items:center;
+  gap:12px;
+  font-size:12px;
+  font-variant-numeric:tabular-nums;
+}
+.deck-volume label {display:grid;gap:4px}
+.deck-volume input {min-width:0;width:100%;height:20px;accent-color:#ffb478;cursor:pointer}
+.deck-volume span {text-align:right}
+[data-composition="vinyl"] .listening-immersive-transport {display:grid;justify-items:center;gap:12px}
+[data-composition="vinyl"] .listening-immersive-transport > div:first-child {width:100%}
+[data-composition="vinyl"] .deck-volume {width:min(100%,280px)}
+@media (max-aspect-ratio: 6/5) {
+  .listening-immersive[data-composition="vinyl-full"] {
+    grid-template-columns:minmax(0,1fr);
+    grid-template-rows:minmax(0,1fr) auto;
+  }
+  [data-composition="vinyl-full"] .listening-immersive-transport {
+    grid-template-columns:1fr 1.3fr 1fr;
+    align-items:center;
+    padding:2vh 3vw;
+    gap:3vw;
+    margin:0;
+    border:0;
+    border-top:1px solid #ffffff1f;
+  }
+}
+@media (max-width:760px) and (max-aspect-ratio:6/5) {
+  [data-composition="vinyl-full"] .listening-immersive-transport {
+    grid-template-columns:minmax(0,1fr);
+    gap:12px;
+  }
+  .deck-volume {width:min(100%,300px);justify-self:center}
+  .deck-track h1, .deck-track p {-webkit-line-clamp:1}
+}

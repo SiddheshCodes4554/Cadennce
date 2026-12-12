@@ -10,7 +10,7 @@ interface ImmersiveControlsProps {
   durationMs: number;
   accentColor: string;
   controls: SupportedControls;
-  activeStyleName: string;
+  activeStyleName?: string;
   onTogglePlay: () => void;
   onPrevious: () => void;
   onNext: () => void;
@@ -97,17 +97,19 @@ export const ImmersiveControls: React.FC<ImmersiveControlsProps> = ({
           <SkipForward className="w-4 h-4" />
         </button>
 
-        <span className="h-4 w-[1px] bg-white/10 mx-1" />
+        {activeStyleName && <>
+          <span className="h-4 w-[1px] bg-white/10 mx-1" />
 
-        <button
-          type="button"
-          onClick={onNextStyle}
-          title="Cycle animation style (S)"
-          className="px-2.5 py-1 rounded-full bg-white/[0.06] hover:bg-white/[0.12] text-[11px] font-medium text-zinc-200 flex items-center gap-1.5 transition-colors cursor-pointer"
-        >
-          <Sparkles className="w-3 h-3 text-amber-400" />
-          <span>{activeStyleName}</span>
-        </button>
+          <button
+            type="button"
+            onClick={onNextStyle}
+            title="Cycle animation style (S)"
+            className="px-2.5 py-1 rounded-full bg-white/[0.06] hover:bg-white/[0.12] text-[11px] font-medium text-zinc-200 flex items-center gap-1.5 transition-colors cursor-pointer"
+          >
+            <Sparkles className="w-3 h-3 text-amber-400" />
+            <span>{activeStyleName}</span>
+          </button>
+        </>}
       </div>
     </div>
   );

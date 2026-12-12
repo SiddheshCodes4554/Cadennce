@@ -6,10 +6,12 @@ interface CompositionSwitcherProps {
   onChange: (comp: ImmersiveComposition) => void;
 }
 
-const COMPOSITIONS: { id: ImmersiveComposition; label: string }[] = [
+export const COMPOSITIONS: { id: ImmersiveComposition; label: string }[] = [
   { id: "split", label: "Artwork and lyrics" },
   { id: "centered", label: "Centered lyrics" },
   { id: "minimal", label: "Lyrics only" },
+  { id: "vinyl", label: "Vinyl only" },
+  { id: "vinyl-full", label: "Vinyl fullscreen" },
 ];
 
 export const CompositionSwitcher: React.FC<CompositionSwitcherProps> = ({
