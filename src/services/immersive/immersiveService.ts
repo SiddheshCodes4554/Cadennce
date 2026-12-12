@@ -1,3 +1,4 @@
+import { isLinuxDesktop, linuxRequest } from "@/services/linuxDesktop";
 import { isTauriRuntime } from "@/services/overlay/overlayBridge";
 
 export interface ArtworkPalette {
@@ -13,6 +14,7 @@ let wasFullscreenBeforeImmersive: boolean | null = null;
  * remembering the previous fullscreen state so it can be restored cleanly.
  */
 export async function enterNativeFullscreen(): Promise<void> {
+  if (isLinuxDesktop) return linuxRequest("fullscreen", { enabled: true });
   if (isTauriRuntime()) {
     try {
       const { getCurrentWindow } = await import("@tauri-apps/api/window");
@@ -42,6 +44,7 @@ export async function enterNativeFullscreen(): Promise<void> {
  * Exits fullscreen and restores the previous window state.
  */
 export async function exitNativeFullscreen(): Promise<void> {
+  if (isLinuxDesktop) return linuxRequest("fullscreen", { enabled: false });
   const targetState = wasFullscreenBeforeImmersive ?? false;
   wasFullscreenBeforeImmersive = null;
 
