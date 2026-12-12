@@ -20,8 +20,6 @@ async function withTauriWindow(
 }
 
 export const TitleBar: React.FC = () => {
-  const isSampleData = usePlayerStore((s) => s.providerMode === "simulator");
-  const sourceLabel = usePlayerStore((s) => s.connectionStatus === "connected" ? s.track.sourceLabel : "Windows Media");
   const connected = usePlayerStore(s => s.connectionStatus === "connected");
   const navigate = useNavigationStore(s => s.setRoute);
 
@@ -32,7 +30,7 @@ export const TitleBar: React.FC = () => {
     >
       <div className="app-wordmark"><CadennceLogo size={23} /><span>Cadennce</span></div>
       <button type="button" className="app-source" title="Change playback source" onClick={() => navigate("settings")}>
-        <i data-connected={connected} aria-hidden="true" />{isSampleData ? "Sample playback" : sourceLabel}
+        <i data-connected={connected} aria-hidden="true" />Playback
       </button>
 
       <div className="flex items-center gap-0.5" data-tauri-no-drag>

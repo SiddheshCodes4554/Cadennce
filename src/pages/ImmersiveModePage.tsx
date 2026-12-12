@@ -92,8 +92,6 @@ export const ImmersiveModePage: React.FC = () => {
       <ImmersiveHeader
         visible={controlsVisible}
         composition={composition}
-        timingPrecision={lyrics?.timingPrecision}
-        sourceLabel={connected ? track.sourceLabel : undefined}
         lyricsAction={<><ListeningStylePicker /><EnglishLyricsButton /></>}
         onChangeComposition={setComposition}
         onExit={handleExit}
@@ -115,8 +113,7 @@ export const ImmersiveModePage: React.FC = () => {
               lyricsStatus === "error" ? <p role="status" className="listening-message">{lyricsError ?? "Lyrics could not be loaded."}</p> :
               <LyricStage lyrics={lyrics} languageMode={languageMode} positionMs={positionMs} isPlaying={isPlaying}
                 config={{ ...animationConfig, fontSizePx: animationConfig.fontSizePx * 1.7,
-                  alignment: composition === "split" ? "left" : "center" }}
-                onSeekLine={controls.seek ? seek : undefined} />}
+                  alignment: composition === "split" ? "left" : "center" }} />}
           </div>
         </div>
       </div>

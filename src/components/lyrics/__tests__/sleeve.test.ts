@@ -10,7 +10,7 @@ import { LISTENING_STYLES } from "../types";
 
 describe("Sleeve playback surfaces", () => {
   it.each(LISTENING_STYLES)("keeps %s in sync across preview and compact views", style => {
-    const lyrics = parseLrc("[00:00.00]<00:00.00>One <00:02.00>two <00:03.00>three", { trackId:"new",durationMs:5000 });
+    const lyrics = parseLrc("[00:00.00]<00:00.00>One <00:02.00>two <00:03.00>three\n[00:04.50]Upcoming line", { trackId:"new",durationMs:5000 });
     lyrics.lines[0].romanization = "Romanized line";
     const render = (positionMs:number,compact:boolean) => renderToStaticMarkup(createElement(LyricStage,{
       lyrics,positionMs,compact,languageMode:"romanization",config:{...DEFAULT_ANIMATION_CONFIG,style}
@@ -19,7 +19,7 @@ describe("Sleeve playback surfaces", () => {
       const mid = render(2500,compact);
       expect(mid).toContain('data-cue="new-l-0-w-1"');
       expect(mid).toContain("Romanized line");
-      expect(mid.includes("score-context")).toBe(!compact);
+      expect(mid).not.toMatch(/score-context|score-line|Upcoming line|Approximate sync/);
       expect(render(3700,compact)).toContain('data-cue="new-l-0-w-2"');
       expect(render(2500,compact)).toBe(mid);
       expect(render(100,compact)).toContain('data-cue="new-l-0-w-0"');

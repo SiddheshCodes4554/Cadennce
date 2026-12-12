@@ -6,7 +6,6 @@ export interface LyricRendererProps {
   positionMs: number;
   isPlaying: boolean;
   config: AnimationConfig;
-  onSeekLine?: (startTime: number) => void;
   compact?: boolean;
 }
 

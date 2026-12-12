@@ -13,7 +13,7 @@ describe("Living Lyrics Style Registry & Migration", () => {
     expect(new Set(ANIMATION_STYLE_META.map(s=>s.id)).size).toBe(6);
   });
 
-  it.each(LISTENING_STYLES)("shows accurate cue states in %s with transparent estimates", style => {
+  it.each(LISTENING_STYLES)("shows accurate cue states in %s with timing metadata only", style => {
     const options = { trackId: "listening", durationMs: 12000 };
     const lyrics = parseLrc("[00:00.00]<00:00.00>Stay <00:01.00>here\n[00:05.00]Second line // English subtitle", options);
     const render = (positionMs: number, timeline = lyrics, compact = false) => renderToStaticMarkup(
@@ -25,11 +25,11 @@ describe("Living Lyrics Style Registry & Migration", () => {
     const second = render(6500, lyrics, true);
     expect(second).toContain('data-precision="estimated"');
     expect(second).toContain("English subtitle");
-    expect(second).toContain("Approximate sync");
+    expect(second).not.toContain("Approximate sync");
     expect(render(1250)).toBe(first);
     const unsynced = parseLrc("Verse one\nVerse two", options);
     expect(render(7000, unsynced)).toBe(render(0, unsynced));
-    expect(render(0, unsynced)).toContain("Unsynced lyrics");
+    expect(render(0, unsynced)).toContain("Verse one");
   });
 
   it("persists both selections through the settings store", () => {
@@ -87,7 +87,7 @@ describe("Living Lyrics Style Registry & Migration", () => {
     const nextTrack = parseLrc("[00:00.00]Next track", { trackId: "next", durationMs: 8000 });
     expect(render(4400, true, nextTrack)).toContain('data-cue="next-l-0-w-');
     const plain = parseLrc("A long line with several words to fit within the frame", { trackId: "plain", durationMs: 8000 });
-    expect(render(4400, true, plain)).toContain('Unsynced lyrics');
+    expect(render(4400, true, plain)).not.toContain('Unsynced lyrics');
     expect(render(4400, true, plain)).toContain("A long line with several words");
   });
 

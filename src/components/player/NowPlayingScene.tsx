@@ -20,8 +20,6 @@ export function NowPlayingScene() {
   const lyricsStatus = usePlayerStore(state => state.lyricsStatus);
   const lyricsError = usePlayerStore(state => state.lyricsError);
   const position = usePlayerStore(state => state.positionMs);
-  const canSeek = usePlayerStore(state => state.controls.seek);
-  const seek = usePlayerStore(state => state.seek);
   const selectSample = usePlayerStore(state => state.selectSampleTrack);
   const config = useSettingsStore(state => state.animationConfig);
   const setRoute = useNavigationStore(state => state.setRoute);
@@ -54,14 +52,14 @@ export function NowPlayingScene() {
       <div className="listening-scene-body">
         <div className="listening-score" aria-label="Lyrics">
           <div className="listening-score-tools">
-            <ListeningStylePicker />{lyrics && <small className="source-note">{lyrics.provider}</small>}
+            <ListeningStylePicker />
             <EnglishLyricsButton />
           </div>
           <div className="listening-score-content" key={track.id}>
             {lyricsStatus === "loading" ? <p role="status" className="listening-message">Finding lyrics…</p> :
               lyricsStatus === "error" ? <p role="status" className="listening-message">{lyricsError ?? "Lyrics could not be loaded."}</p> :
                 <LyricStage lyrics={lyrics} positionMs={position} isPlaying={status === "playing"} languageMode={languageMode}
-                  config={{ ...config, fontSizePx: config.fontSizePx * 1.55, alignment: "left" }} onSeekLine={canSeek ? seek : undefined} />}
+                  config={{ ...config, fontSizePx: config.fontSizePx * 1.55, alignment: "left" }} />}
           </div>
         </div>
         <div className="listening-record">

@@ -16,7 +16,6 @@ interface LyricStageProps {
   positionMs: number;
   isPlaying?: boolean;
   config: AnimationConfig;
-  onSeekLine?: (startTime: number) => void;
   compact?: boolean;
   transparent?: boolean;
   languageMode?: LanguageDisplayMode;
@@ -44,7 +43,6 @@ export const LyricStage: React.FC<LyricStageProps> = ({
   positionMs,
   isPlaying = true,
   config,
-  onSeekLine,
   compact = false,
   transparent = false,
   languageMode: preferredLanguageMode,
@@ -66,7 +64,6 @@ export const LyricStage: React.FC<LyricStageProps> = ({
 
   if (lyrics.timingPrecision === "unsynchronized") {
     return <div className="listening-sheet" data-style={styleId} data-compact={compact || undefined}>
-      <p className="listening-sheet-label">Unsynced lyrics</p>
       {(compact ? lyrics.lines.slice(0, 2) : lyrics.lines).map(line => (
         <div key={line.id}>
           <p dir="auto">{languageMode === "translation" ? line.translation?.text ?? line.text : line.text}</p>
@@ -115,7 +112,6 @@ export const LyricStage: React.FC<LyricStageProps> = ({
     positionMs,
     isPlaying,
     config,
-    onSeekLine,
     compact,
   };
 

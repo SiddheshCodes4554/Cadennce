@@ -1,13 +1,11 @@
 import React, { useEffect, useState } from "react";
 import { ArrowLeft } from "lucide-react";
 import { CompositionSwitcher } from "@/components/immersive/CompositionSwitcher";
-import type { ImmersiveComposition, TimingPrecision } from "@/types";
+import type { ImmersiveComposition } from "@/types";
 
 interface ImmersiveHeaderProps {
   visible: boolean;
   composition: ImmersiveComposition;
-  timingPrecision?: TimingPrecision;
-  sourceLabel?: string;
   lyricsAction?: React.ReactNode;
   onChangeComposition: (comp: ImmersiveComposition) => void;
   onExit: () => void;
@@ -18,8 +16,6 @@ interface ImmersiveHeaderProps {
 export const ImmersiveHeader: React.FC<ImmersiveHeaderProps> = ({
   visible,
   composition,
-  timingPrecision,
-  sourceLabel,
   lyricsAction,
   onChangeComposition,
   onExit,
@@ -69,14 +65,6 @@ export const ImmersiveHeader: React.FC<ImmersiveHeaderProps> = ({
           onChange={onChangeComposition}
         />
         {lyricsAction}
-
-        {(sourceLabel || timingPrecision) && (
-          <span className="hidden lg:inline-block px-2.5 py-1 rounded-full text-[10px] font-mono-time uppercase tracking-wider bg-white/[0.04] text-zinc-400 border border-white/[0.06]">
-            {[sourceLabel, timingPrecision ? `${timingPrecision} sync` : null]
-              .filter(Boolean)
-              .join(" · ")}
-          </span>
-        )}
       </div>
 
       <div className="text-right select-none shrink-0">

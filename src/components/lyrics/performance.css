@@ -11,13 +11,6 @@
   line-height:1.14; letter-spacing:-.02em; position:relative; overflow-wrap:anywhere;
 }
 .performance-art i,.cut em { position:absolute; color:inherit; opacity:.46; font:italic min(4.5cqi,4vh) Georgia,serif; white-space:nowrap; overflow:hidden; max-width:42%; text-overflow:ellipsis }
-.score-line { font:var(--weight) clamp(14px,min(var(--measure),4.5cqi),4.5vh)/var(--leading) var(--caption); word-spacing:var(--tracking); overflow-wrap:anywhere; text-wrap:balance }
-.score-line [data-word-active] { color:var(--tone) }
-.score-line [data-future] { opacity:.54 }
-.score-context { font-size:clamp(12px,2.3cqi,20px); opacity:.64; height:1.6em }
-.score-context > * { max-width:100%; display:inline-block; white-space:nowrap; text-overflow:ellipsis; overflow:hidden; text-align:inherit }
-.score-context button:hover { text-decoration:underline; cursor:pointer }
-.precision { font:10px var(--font-mono); opacity:.75; position:absolute; bottom:0; right:3%; translate:0 100% }
 
 .cut i { left:4%; top:0; transform:translateY(-65%) }
 .cut em { right:4%; bottom:0; transform:translateY(65%) }
@@ -45,7 +38,6 @@
 .impression b { position:absolute; right:6%; top:0; font:700 min(25cqi,24vh)/.9 var(--font-sans); color:var(--tone); opacity:.2 }
 .impression[data-reverse=true] b { right:auto; left:6% }
 .impression strong { font:italic min(var(--fit),calc(var(--measure)*3),16vh)/1.2 Georgia,serif; padding-right:.12em; clip-path:inset(0 calc(var(--e)*60%) 0 0); transform:translateY(calc(var(--e)*.16em)) }
-.impression .score-line { padding-top:.4em; border-top:1px solid; font-size:clamp(13px,3cqi,3vh); text-align:inherit }
 .reflect i { inset:0; margin:auto; filter:blur(4px); transform:scale(calc(2 + var(--e))); opacity:calc(var(--e)*.4) }
 .reflect strong {
   font-family:"Arial Black",var(--font-sans); font-style:italic; padding:0 .14em .12em;
@@ -76,8 +68,7 @@
 [data-compact] .performance { color:white; --tone:#ffdf99; text-shadow:0 1px 4px #000,0 0 10px #000; gap:3px; padding:0 }
 [data-compact] .performance-art { height:min(42cqh,18cqi) }
 [data-compact] .performance-art strong { font-size:min(var(--measure),var(--fit),32cqh); background:none; box-shadow:none; border:0; padding:0; color:inherit; transform:translateY(calc(var(--e)*.14em)) }
-[data-compact] :is(.floor,.performance-art i,.performance-art em,.impression b,.impression .score-line,.beam::before,.beam::after,.precision) { display:none }
-[data-compact] .score-line { font-size:clamp(10px,min(17cqh,4cqi),21px); white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+[data-compact] :is(.floor,.performance-art i,.performance-art em,.impression b,.beam::before,.beam::after) { display:none }
 @media (prefers-reduced-motion:reduce) { .performance { --e:0; --p:0 } .performance-art strong,.performance-art > div { transform:none } }
 
 .listening-overlay-preview {padding:2px}
@@ -88,7 +79,6 @@
 .listening-overlay .lyric-stage > div.mt-4 p {font-size:clamp(9px,15cqh,15px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .studio-live[data-frame=overlay] {container-type:size;height:11rem}
 .studio-live .performance-art {height:min(31cqi,24vh)}
-.studio-live .score-line {font-size:clamp(14px,3.5cqi,3.1vh)}
 .studio-live .performance-art strong {font-size:min(var(--fit),calc(var(--measure)*2.6),16vh)}
 .studio-live[data-frame=overlay] .performance-art strong {font-size:min(var(--measure),var(--fit),32cqh)}
 :is(.listening-scene,.listening-immersive):has([data-style=floating-glass],[data-style=editorial-print]) {--listening-border:#3334;--listening-accent:#9f3914;--cad-on-accent:white}
@@ -98,7 +88,6 @@
 .performance-art i:empty,.performance-art em:empty {display:none}
 .listening-overlay .performance-art > div {text-align:var(--align)}
 .listening-overlay .listening-translation {margin:0;font-size:min(15px,15cqh)}
-.listening-overlay .score-line [data-future] {opacity:.78}
 :is(.style-preview-lyric,.exhibit,.studio-live,.listening-immersive,.listening-scene):has([data-style=typographic-architecture]) {
   background:radial-gradient(ellipse at 50% 88%,#563a28,#1b1916 68%);
   --listening-lyric:#fff4df; --listening-muted:#decbad;

@@ -97,8 +97,7 @@ export function LyricsStudioPage() {
       <div className="studio-live" data-frame={frame}>
         <EnvironmentBackdrop environment={config.environment} track={track} blurAmount={config.blurAmount} backgroundOpacity={config.backgroundOpacity} />
         <div className="studio-live-lyrics" key={track.id}>
-          <LyricStage compact={frame === "overlay"} transparent={frame === "overlay"} lyrics={lyrics} languageMode={languageMode} positionMs={position} isPlaying={playing} config={config}
-            onSeekLine={canSeek && hasTiming ? seek : undefined} />
+          <LyricStage compact={frame === "overlay"} transparent={frame === "overlay"} lyrics={lyrics} languageMode={languageMode} positionMs={position} isPlaying={playing} config={config} />
         </div>
       </div>
       {inspector === "style" && <StudioCustomizer onClose={() => setInspector(null)} />}
