@@ -15,11 +15,68 @@ pub(crate) async fn output_volume(
     {
         endpoint(level, muted).map_err(|error| error.to_string())
     }
-    #[cfg(not(windows))]
+    #[cfg(target_os = "macos")]
+    {
+        tokio::task::spawn_blocking(move || macos_volume(level, muted))
+            .await
+            .map_err(|error| error.to_string())?
+    }
+    #[cfg(not(any(windows, target_os = "macos")))]
     {
         let _ = (level, muted);
-        Err("Windows audio unavailable".into())
+        Err("System audio volume is unavailable on this platform".into())
     }
+}
+
+#[cfg(target_os = "macos")]
+fn macos_volume(level: Option<u8>, muted: Option<bool>) -> Result<OutputVolume, String> {
+    use std::process::Command;
+
+    if let Some(target) = level {
+        let clamped = target.min(100);
+        let out = Command::new("osascript")
+            .args(["-e", &format!("set volume output volume {clamped}")])
+            .output()
+            .map_err(|e| e.to_string())?;
+        if !out.status.success() {
+            return Err(String::from_utf8_lossy(&out.stderr).trim().to_string());
+        }
+    }
+    if let Some(mute) = muted {
+        let state = if mute { "true" } else { "false" };
+        let out = Command::new("osascript")
+            .args(["-e", &format!("set volume output muted {state}")])
+            .output()
+            .map_err(|e| e.to_string())?;
+        if !out.status.success() {
+            return Err(String::from_utf8_lossy(&out.stderr).trim().to_string());
+        }
+    }
+
+    let out = Command::new("osascript")
+        .args(["-e", "get volume settings"])
+        .output()
+        .map_err(|e| e.to_string())?;
+    if !out.status.success() {
+        return Err(String::from_utf8_lossy(&out.stderr).trim().to_string());
+    }
+    let text = String::from_utf8_lossy(&out.stdout);
+    let mut parsed_level = 0u8;
+    let mut parsed_muted = false;
+    for part in text.split(',') {
+        let part = part.trim();
+        if let Some(val) = part.strip_prefix("output volume:") {
+            if let Ok(n) = val.trim().parse::<u8>() {
+                parsed_level = n.min(100);
+            }
+        } else if let Some(val) = part.strip_prefix("output muted:") {
+            parsed_muted = val.trim() == "true";
+        }
+    }
+    Ok(OutputVolume {
+        level: parsed_level,
+        muted: parsed_muted,
+    })
 }
 
 #[cfg(windows)]
