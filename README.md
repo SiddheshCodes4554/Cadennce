@@ -1,61 +1,108 @@
-# Cadennce
+<h1 align="center">
+  <img src="docs/design-review/cadennce-banner.svg" width="100%" alt="Cadennce — Feel every word. See every beat.">
+</h1>
 
-**Feel every word. See every beat.**
+<p align="center">
+  <strong>Synced lyrics and a spinning record for the music already playing on your desktop.</strong>
+</p>
 
-Cadennce is an open-source Windows desktop music companion built with **Tauri 2**, **Rust**, **React**, **TypeScript**, **Tailwind CSS**, **Framer Motion**, and **GSAP**. It transforms music playback into an expressive visual experience through synchronized animated lyrics, a transparent desktop overlay, and an immersive full-screen mode.
+<p align="center">
+  <a href="https://github.com/SiddheshCodes4554/Cadennce/releases/latest/download/cadennce.exe"><img alt="Download for Windows x64" src="https://img.shields.io/badge/Windows_x64-Download_.exe-ff8056?style=for-the-badge&amp;labelColor=201c1b"></a>
+  <a href="https://github.com/SiddheshCodes4554/Cadennce/releases/latest/download/cadennce.deb"><img alt="Download experimental Debian and Ubuntu package" src="https://img.shields.io/badge/Linux_preview-Download_.deb-fcc27c?style=for-the-badge&amp;labelColor=201c1b"></a>
+</p>
 
----
+<p align="center">
+  <a href="#get-started">Get started</a> &nbsp; · &nbsp;
+  <a href="#lyrics-studio">Lyrics Studio</a> &nbsp; · &nbsp;
+  <a href="#vinyl">Vinyl</a> &nbsp; · &nbsp;
+  <a href="https://github.com/SiddheshCodes4554/Cadennce/releases">Releases</a> &nbsp; · &nbsp;
+  <a href="#development">Development</a>
+</p>
 
-## Architecture Overview
+![Now Playing with the Kinetic Editorial style highlighting a word from Midnight Echoes](docs/design-review/now-playing.png)
 
-Cadennce separates its core concerns into independent, testable layers:
+Keep listening in Spotify, VLC, or a browser. Cadennce follows the track your player shares with the desktop. Follow the words as they light up, keep a line above your work in a Windows overlay, or give the whole screen to a turntable.
 
-- **Native Layer (`src-tauri/src/`)**
-  - `music/` — Music provider abstraction (Windows GSMTC integration in Milestone 4).
-  - `windows/` — Borderless transparent desktop overlay, multi-monitor geometry, and click-through window management (Milestone 3).
-  - `settings/` — Local persistence backed by SQLite.
-  - `commands/` — Typed Tauri IPC bridge to the React frontend.
-- **Timeline & Lyrics Engine (`src/engines/`)**
-  - `lyrics/` — LRC parsing, word-level timing, and active-line/upcoming-line resolution independent of UI.
-  - `playback/` — Playback position clock, pause/resume, seek, and speed adjustment.
-  - `animation/` — Shared configuration & timing curves for the 6 lyric animation styles.
-- **Presentation (`src/components/`, `src/pages/`, `src/themes/`)**
-  - Six independent lyric animation renderers (`KaraokeGlow`, `KineticTypography`, `CinematicFade`, `WordBounce`, `LiquidGlass`, `Typewriter`).
-  - Seven application experiences: Home (Now Playing), Lyrics Studio, Animation Gallery, Desktop Overlay Settings, Immersive Mode, Appearance & Themes, and General Settings.
+## Get started
 
----
+| Platform | Download | Installation |
+| --- | --- | --- |
+| Windows x64 | [cadennce.exe](https://github.com/SiddheshCodes4554/Cadennce/releases/latest/download/cadennce.exe) | Run the portable executable. Requires Microsoft Edge WebView2. |
+| Debian / Ubuntu · experimental | [cadennce.deb](https://github.com/SiddheshCodes4554/Cadennce/releases/latest/download/cadennce.deb) | From the download folder, run `sudo apt install ./cadennce.deb`, then open Cadennce from the app menu. |
 
-## Development Milestones
+1. Start a song in a player that shares a Windows media session or a Linux MPRIS session.
+2. Open **Now Playing**. If several players are running, pick one under **Settings → Playback & lyrics → Preferred Music App**.
+3. Press **F11** to go immersive. Choose a lyrics layout or **Vinyl fullscreen** from the layout menu.
 
-- [x] **Milestone 1 — Foundation**: Project setup, Tauri 2 + React + TypeScript architecture, design system, application shell, navigation, and Lyrics Studio v1 with sample data.
-- [ ] **Milestone 2 — Lyrics Engine**: Full LRC parser, timeline synchronization engine, and all six GSAP/Framer Motion lyric animation components.
-- [ ] **Milestone 3 — Desktop Experience**: Transparent borderless overlay window, always-on-top, multi-monitor support, and Win32 click-through.
-- [ ] **Milestone 4 — Real Music Integration**: Windows GSMTC media session detection (Spotify, Apple Music, browsers) and LRCLIB lyrics provider with local SQLite cache.
-- [ ] **Milestone 5 — Immersive Experience**: Full-screen companion mode, album-art-driven dynamic backgrounds, clock/date, and final polish.
+Want to try the visuals without playing music? Choose **Dev Simulator** in playback settings. The screenshots on this page use the built-in sample tracks.
 
----
+> **Linux preview** needs WebKitGTK 4.1 (2.44 or newer) and a PulseAudio or PipeWire Pulse server for volume. The package and adapter have been checked with simulated devices. Live Linux playback still needs desktop testing. The floating overlay is Windows-only.
 
-## Prerequisites & Local Development
+## Lyrics Studio
 
-### Frontend-only (UI & Lyrics Studio)
-- **Node.js** 20+ and **npm** 10+
+Compare six styles on the same passage in **Gallery**. Open **Lyrics Studio** to replay a tricky phrase, adjust the type and motion, and see how the words fit a different frame.
 
-```bash
-npm install
+| Style gallery | Studio preview |
+| :---: | :---: |
+| [![Six typography styles on the same word](docs/design-review/gallery.png)](docs/design-review/gallery.png) | [![Lyrics Studio with a timed sample and typography controls](docs/design-review/studio.png)](docs/design-review/studio.png) |
+
+**Timing depends on the recording.** Cadennce can follow individual words when the provider supplies their timestamps. Other tracks may have line timing, plain lyrics, or no match. The app looks up lyrics using track metadata through LRCLIB and Better Lyrics. Choosing **Translate to English** can send lyric text to Google Translate when a translation is missing.
+
+## Vinyl
+
+![Fullscreen walnut turntable playing Midnight Echoes with playback and volume controls](docs/design-review/vinyl.png)
+
+The record turns at 33⅓ RPM with the cover art at its center. Pause to lift the arm, or switch from the framed player to a full-screen deck. Available transport controls depend on the connected player. **Volume and mute affect all apps on the default output.**
+
+<details>
+<summary><strong>Immersive keyboard shortcuts</strong></summary>
+
+| Key | Action |
+| --- | --- |
+| F11 / Esc | Toggle immersive mode / return to Now Playing |
+| Space | Play or pause |
+| ← / → | Seek five seconds when supported |
+| C | Cycle layouts |
+| S | Cycle lyric styles in a lyrics layout |
+
+</details>
+
+## Development
+
+The React and TypeScript frontend runs in Tauri 2 on Windows and a Python GTK/WebKit host on Linux. Use a current Node.js LTS release and npm.
+
+```sh
+npm ci
 npm run dev
 ```
 
-### Full Desktop App (Tauri 2 + Rust on Windows)
-- **Rust** (`rustup` stable toolchain)
-- **Microsoft Visual Studio C++ Build Tools** (MSVC + Windows 10/11 SDK)
-- **Microsoft Edge WebView2 Runtime** (pre-installed on Windows 11)
+The browser preview uses the simulator. Run `npm run typecheck` and `npm test` before opening a pull request.
 
-```bash
+<details>
+<summary><strong>Build the desktop packages</strong></summary>
+
+**Windows** needs stable Rust, Visual Studio C++ Build Tools, the Windows SDK, and WebView2.
+
+```sh
 npm run tauri dev
+npm run tauri build -- --no-bundle
 ```
 
----
+The portable app is written to `src-tauri/target/release/cadennce.exe`.
 
-## License
+**Linux** needs Python 3.9+ to package the app. Install the resulting package with apt to resolve the desktop dependencies.
 
-MIT — see [LICENSE](./LICENSE).
+```sh
+python3 -B linux/test_playback.py
+npm run build:linux
+```
+
+The Debian package is written to `src-tauri/target/release/bundle/deb/`.
+
+</details>
+
+## Contributing
+
+[Report a bug](https://github.com/SiddheshCodes4554/Cadennce/issues/new) or open a pull request. For a timing issue, include the track and artist, player, OS, and the timestamp where the words drift. For a layout issue, include the window size and a screenshot.
+
+[MIT license](LICENSE) · Cadennce contributors
