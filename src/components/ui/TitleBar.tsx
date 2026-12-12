@@ -1,3 +1,4 @@
+import { isLinuxDesktop } from "@/services/linuxDesktop";
 import React from "react";
 import { Minus, Square, X } from "lucide-react";
 import { CadennceLogo } from "@/components/ui/CadennceLogo";
@@ -33,7 +34,7 @@ export const TitleBar: React.FC = () => {
         <i data-connected={connected} aria-hidden="true" />Playback
       </button>
 
-      <div className="flex items-center gap-0.5" data-tauri-no-drag>
+      {!isLinuxDesktop && <div className="flex items-center gap-0.5" data-tauri-no-drag>
         <button
           type="button"
           aria-label="Minimize window"
@@ -58,7 +59,7 @@ export const TitleBar: React.FC = () => {
         >
           <X className="w-3.5 h-3.5" />
         </button>
-      </div>
+      </div>}
     </header>
   );
 };

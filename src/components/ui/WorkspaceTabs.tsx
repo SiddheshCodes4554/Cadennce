@@ -1,3 +1,4 @@
+import { isLinuxDesktop } from "@/services/linuxDesktop";
 import { useNavigationStore } from "@/stores/navigationStore";
 import type { AppRoute } from "@/types";
 
@@ -11,7 +12,7 @@ export function WorkspaceTabs({ route }: { route: AppRoute }) {
   const group = groups.find(items => items.some(([item]) => item === route));
   if (!group) return null;
   return <nav className="workspace-tabs" aria-label={group === groups[0] ? "Studio pages" : "Settings pages"}>
-    {group.map(([item, label]) => <button type="button" key={item} aria-current={item === route ? "page" : undefined}
+    {group.filter(([item]) => !isLinuxDesktop || item !== "overlay").map(([item, label]) => <button type="button" key={item} aria-current={item === route ? "page" : undefined}
       onClick={() => navigate(item)}>{label}</button>)}
   </nav>;
 }
