@@ -75,9 +75,22 @@
 .listening-transport-inner > button { flex: 0 1 13rem; }
 .listening-transport-inner > div:last-child { flex: 0 1 6rem; }
 
-.listening-immersive { position: relative; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; height: 100%; overflow: hidden; padding: clamp(.7rem, 2.8vw, 2.5rem); background: var(--listening-ink); }
+.listening-immersive { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; height: 100%; overflow: clip; padding: clamp(.7rem, 2.8vw, 2.5rem); background: var(--listening-ink); }
 .listening-immersive-header { z-index: 2; position: relative; display: flex; justify-content: space-between; align-items: flex-start; gap: .5rem; }
-.listening-immersive-stage { min-height: 0; overflow: auto; position: relative; padding: .65rem; }
+/* Only the outer window clips scenery. Animated glyphs can paint past
+   the middle grid row without creating an independent scroll viewport. */
+.listening-immersive-stage {
+  container-type: size;
+  min-width: 0;
+  min-height: 0;
+  position: relative;
+  padding: .65rem;
+  overflow: visible;
+}
+.listening-immersive-stage .listening-sheet { max-height: min(62cqh, 27rem); }
+.listening-immersive-stage .performance-art { height: min(34cqi, 34vh, 62cqh); }
+.listening-immersive-stage .performance-art strong { --glyph-limit: 33cqh; }
+.listening-immersive-stage .listening-immersive-track .record-hero { max-width: min(14rem, 60cqh); }
 .listening-immersive-composition { display: grid; align-content: center; min-height: 100%; max-width: 82rem; margin-inline: auto; gap: clamp(1rem, 3vw, 3rem); }
 [data-composition="split"] .listening-immersive-composition { grid-template-columns: minmax(9rem, .7fr) minmax(0, 2fr); align-items: center; }
 .listening-immersive-track { min-width: 0; display: grid; gap: .75rem; text-align: center; overflow-wrap: anywhere; }
