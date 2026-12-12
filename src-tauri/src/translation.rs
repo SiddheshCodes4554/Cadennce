@@ -5,8 +5,52 @@ pub async fn translate_lyric_chunk(text: String) -> Result<String, String> {
     }
     #[cfg(target_os = "windows")]
     return fetch_translation(&text).await;
-    #[cfg(not(target_os = "windows"))]
-    Err("Lyric translation requires Windows".into())
+    #[cfg(target_os = "macos")]
+    return fetch_translation_curl(&text).await;
+    #[cfg(not(any(target_os = "windows", target_os = "macos")))]
+    Err("Lyric translation is unavailable on this platform".into())
+}
+
+#[cfg(target_os = "macos")]
+async fn fetch_translation_curl(text: &str) -> Result<String, String> {
+    let owned = text.to_string();
+    tokio::task::spawn_blocking(move || {
+        let out = std::process::Command::new("/usr/bin/curl")
+            .args([
+                "-sS",
+                "-f",
+                "--max-time",
+                "10",
+                "--get",
+                "https://translate.googleapis.com/translate_a/single",
+                "--data-urlencode",
+                "client=gtx",
+                "--data-urlencode",
+                "sl=auto",
+                "--data-urlencode",
+                "tl=en",
+                "--data-urlencode",
+                "dt=t",
+                "--data-urlencode",
+                "dj=1",
+                "--data-urlencode",
+                &format!("q={owned}"),
+            ])
+            .output()
+            .map_err(|e| format!("Could not run curl: {e}"))?;
+        if !out.status.success() {
+            return Err(format!(
+                "Google Translate request failed: {}",
+                String::from_utf8_lossy(&out.stderr).trim()
+            ));
+        }
+        if out.stdout.len() > 32_768 {
+            return Err("Google Translate returned an oversized response".into());
+        }
+        String::from_utf8(out.stdout).map_err(|e| format!("Invalid UTF-8 response: {e}"))
+    })
+    .await
+    .map_err(|e| e.to_string())?
 }
 
 #[cfg(target_os = "windows")]
