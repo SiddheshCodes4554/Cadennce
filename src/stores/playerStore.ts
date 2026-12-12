@@ -1,3 +1,4 @@
+import { isLinuxDesktop } from "@/services/linuxDesktop";
 import { create } from "zustand";
 import { SAMPLE_TRACKS } from "@/services/music/sampleData";
 import { DevelopmentSampleProvider } from "@/services/music/sampleProvider";
@@ -213,7 +214,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
     activeUnsubscribe = provider.subscribe(handleSnapshot);
   };
 
-  const initialMode: MusicProviderMode = isTauriRuntime()
+  const initialMode: MusicProviderMode = isLinuxDesktop || isTauriRuntime()
     ? "windows"
     : "simulator";
 
