@@ -42,7 +42,7 @@ jobs:
           npm test
 
       - name: Build macOS universal .dmg
-        run: npm run tauri build -- --target universal-apple-darwin --bundles dmg
+        run: npm run tauri build -- --target universal-apple-darwin --bundles dmg -- --bins
 
       - name: Stage macOS release asset
         run: |
