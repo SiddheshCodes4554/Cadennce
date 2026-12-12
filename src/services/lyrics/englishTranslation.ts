@@ -1,3 +1,4 @@
+import { isLinuxDesktop, linuxRequest } from "@/services/linuxDesktop";
 import type { LyricsTimeline } from "@/types";
 
 const MAX_BATCH_BYTES = 1_000;
@@ -6,6 +7,7 @@ const clean = (text: string) => text.replace(/\s+/g, " ").trim();
 export const isEnglish = (language?: string) => /^en(?:[-_]|$)/i.test(language?.trim() ?? "");
 
 async function translateChunk(text: string): Promise<string> {
+  if (isLinuxDesktop) return parseTranslationResponse(await linuxRequest<string>("translate", { text }));
   const { invoke } = await import("@tauri-apps/api/core");
   const raw = await invoke<string>("translate_lyric_chunk", { text });
   return parseTranslationResponse(raw);
