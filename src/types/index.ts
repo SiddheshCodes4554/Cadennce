@@ -23,7 +23,7 @@ export type EnvironmentPreset =
   | "aurora-depth"
   | "spotlight-noir";
 
-export type ImmersiveComposition = "split" | "centered" | "minimal";
+export type ImmersiveComposition = "split" | "centered" | "minimal" | "vinyl" | "vinyl-full";
 export type OverlayPositionPreset =
   | "bottom-center"
   | "top-center"
