@@ -3,6 +3,7 @@ pub mod commands;
 pub mod music;
 pub mod settings;
 mod translation;
+mod volume;
 pub mod windows;
 
 use cache::CacheDb;
@@ -132,6 +133,7 @@ pub fn run() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            volume::output_volume,
             commands::get_app_info,
             commands::health_check,
             commands::gsmtc_get_snapshot,
