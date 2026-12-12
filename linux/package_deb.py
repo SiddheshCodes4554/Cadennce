@@ -9,7 +9,18 @@ import tarfile
 def archive(files):
     stream = BytesIO()
     with tarfile.open(fileobj=stream, mode="w:gz", format=tarfile.USTAR_FORMAT) as tar:
+        seen_dirs = set()
         for name, data, mode in files:
+            parts = name.split("/")[:-1]
+            for i in range(len(parts) + 1):
+                dir_path = "./" + "/".join(parts[:i]) + ("/" if i > 0 else "")
+                if dir_path not in seen_dirs:
+                    seen_dirs.add(dir_path)
+                    dinfo = tarfile.TarInfo(dir_path)
+                    dinfo.type = tarfile.DIRTYPE
+                    dinfo.mode = 0o755
+                    dinfo.uname = dinfo.gname = "root"
+                    tar.addfile(dinfo)
             info = tarfile.TarInfo("./" + name)
             info.mode, info.size = mode, len(data)
             info.uname = info.gname = "root"
