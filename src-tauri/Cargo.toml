@@ -11,6 +11,13 @@ edition = "2021"
 name = "cadennce_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
+[features]
+capture-tool = []
+
+[[bin]]
+name = "cadennce-capture"
+required-features = ["capture-tool"]
+
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
 
