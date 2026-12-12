@@ -4,14 +4,9 @@ import { ANIMATION_STYLE_META } from "@/components/lyrics/types";
 import { useSettingsStore } from "@/stores/settingsStore";
 import { useNavigationStore } from "@/stores/navigationStore";
 import { LyricStage } from "@/components/lyrics/LyricStage";
-import { SAMPLE_TRACKS } from "@/services/music/sampleData";
 import type { LyricStyleId } from "@/types";
 import { CINEMATIC_SAMPLE, CINEMATIC_SAMPLE_DURATION_MS } from "@/services/music/cinematicSample";
-import { isCinematicStyle } from "@/components/lyrics/cinematicCue";
-
-const PREVIEW_TIMELINE = SAMPLE_TRACKS[0].lyrics;
 const PREVIEW_DURATION_MS = CINEMATIC_SAMPLE_DURATION_MS;
-const previewFor = (style: LyricStyleId) => isCinematicStyle(style) ? CINEMATIC_SAMPLE : PREVIEW_TIMELINE;
 
 export const AnimationGalleryPage: React.FC = () => {
   const [fullscreenStyle, setFullscreenStyle] = useState<LyricStyleId | null>(
@@ -19,6 +14,12 @@ export const AnimationGalleryPage: React.FC = () => {
   );
   const [previewPlaying, setPreviewPlaying] = useState(true);
   const [previewPositionMs, setPreviewPositionMs] = useState(0);
+  const [visible, setVisible] = useState(() => typeof document === "undefined" || !document.hidden);
+  useEffect(() => {
+    const change = () => setVisible(!document.hidden);
+    document.addEventListener("visibilitychange",change);
+    return () => document.removeEventListener("visibilitychange",change);
+  }, []);
   const previewAnchor = useRef({ positionMs: 0, timeMs: 0 });
 
   const animationConfig = useSettingsStore((s) => s.animationConfig);
@@ -38,7 +39,7 @@ export const AnimationGalleryPage: React.FC = () => {
   }, [fullscreenStyle]);
 
   useEffect(() => {
-    if (!previewPlaying) return;
+    if (!previewPlaying || !visible) return;
     previewAnchor.current.timeMs = performance.now();
     const timer = window.setInterval(() => {
       if (document.hidden) return;
@@ -50,7 +51,7 @@ export const AnimationGalleryPage: React.FC = () => {
       const anchor = previewAnchor.current;
       anchor.positionMs = (anchor.positionMs + performance.now() - anchor.timeMs) % PREVIEW_DURATION_MS;
     };
-  }, [previewPlaying]);
+  }, [previewPlaying, visible]);
 
   const seekPreview = (position: number) => {
     previewAnchor.current = { positionMs: position, timeMs: performance.now() };
@@ -94,12 +95,12 @@ export const AnimationGalleryPage: React.FC = () => {
             return (
               <article className="style-preview" data-active={isActive} key={style.id}>
                 <header className="style-preview-header">
-                  <h2>{style.name}</h2>
+                  <h2><small>{style.code}</small>{style.name}</h2>
                   <button type="button" className="listening-icon" aria-label={'Fullscreen preview ' + style.name}
                     onClick={() => setFullscreenStyle(style.id)}><Maximize2 size={16} aria-hidden="true" /></button>
                 </header>
                 <div className="style-preview-lyric">
-                  <LyricStage lyrics={previewFor(style.id)} positionMs={previewPositionMs} isPlaying={previewPlaying}
+                  <LyricStage lyrics={CINEMATIC_SAMPLE} positionMs={previewPositionMs} isPlaying={previewPlaying}
                     config={{ ...animationConfig, style: style.id, fontSizePx: 24, alignment: "center" }} />
                 </div>
                 <div className="style-preview-footer">
@@ -139,9 +140,9 @@ export const AnimationGalleryPage: React.FC = () => {
               <X className="w-3.5 h-3.5" /> Close
             </button>
           </div>
-          <div className="my-auto">
+          <div className="my-auto exhibit">
             <LyricStage
-              lyrics={previewFor(fullscreenStyle)}
+              lyrics={CINEMATIC_SAMPLE}
               positionMs={previewPositionMs}
               isPlaying={previewPlaying}
               config={{

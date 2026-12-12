@@ -183,6 +183,7 @@ export const GeneralSettingsPage: React.FC = () => {
               >
                 <option value="bilingual">Bilingual (Both)</option>
                 <option value="original">Original Only</option>
+                <option value="romanization">Original + romanization (when provided)</option>
                 <option value="translation">Translation Only</option>
               </select>
             </div>

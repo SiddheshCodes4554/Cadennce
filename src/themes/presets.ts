@@ -3,16 +3,16 @@ import type { ThemePreset } from "@/types";
 export const THEME_PRESETS: ThemePreset[] = [
   {
     id: "ink-parchment",
-    name: "Midnight",
+    name: "Carbon",
     mode: "dark",
-    description: "Blue-black with a crisp citron accent",
-    ink: "#0d121a",
-    surface: "#151e2a",
-    elevated: "#202d3d",
-    text: "#edf4ff",
-    muted: "#a7b7ca",
-    accent: "#d6f778",
-    secondary: "#89bdff",
+    description: "Warm carbon and signal orange",
+    ink: "#151412",
+    surface: "#1e1d1a",
+    elevated: "#302d28",
+    text: "#f6f2e9",
+    muted: "#bab4a9",
+    accent: "#ff784e",
+    secondary: "#dfbc91",
   },
   {
     id: "oxblood-press",
@@ -69,8 +69,8 @@ export const THEME_PRESETS: ThemePreset[] = [
 ];
 
 export const ACCENT_SWATCHES = [
-  { id: "citron", label: "Citron", color: "#d6f778" },
-  { id: "sky", label: "Sky", color: "#89bdff" },
+  { id: "citron", label: "Citron", color: "#ff784e" },
+  { id: "sky", label: "Sky", color: "#dfbc91" },
   { id: "rose", label: "Rose", color: "#ffc0de" },
   { id: "teal", label: "Teal", color: "#21665a" },
   { id: "cobalt", label: "Cobalt", color: "#244ca0" },

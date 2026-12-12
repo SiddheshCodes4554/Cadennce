@@ -14,6 +14,7 @@ vi.mock("@/stores/navigationStore", () => ({
 describe("Cadennce workspace navigation", () => {
   it.each<[AppRoute, string, string]>([
     ["now-playing", "Now playing", "Primary navigation"],
+    ["queue", "Queue", "Primary navigation"],
     ["library", "Library", "Library sections"],
     ["studio", "Lyrics Studio", "Studio pages"],
     ["gallery", "Style gallery", "Studio pages"],

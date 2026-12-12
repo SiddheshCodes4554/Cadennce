@@ -34,7 +34,7 @@ export function NowPlayingScene() {
 
   if (!connected) return (
     <section className="listening-scene listening-empty">
-      <AudioLines size={32} aria-hidden="true" />
+      <div className="sleeve-disc"><AudioLines size={42} aria-hidden="true" /></div>
       <h1>Waiting for music</h1>
       <p>{connectionReason || "Start playback in a Windows music app to see lyrics here."}</p>
       <button className="listening-action" type="button" onClick={() => selectSample(0)}>Play sample lyrics</button>
@@ -54,7 +54,7 @@ export function NowPlayingScene() {
       <div className="listening-scene-body">
         <div className="listening-score" aria-label="Lyrics">
           <div className="listening-score-tools">
-            <ListeningStylePicker />
+            <ListeningStylePicker />{lyrics && <small className="source-note">{lyrics.provider}</small>}
             <EnglishLyricsButton />
           </div>
           <div className="listening-score-content" key={track.id}>

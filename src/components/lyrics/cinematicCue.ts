@@ -1,36 +1,3 @@
-import { useMemo } from "react";
-import { clamp01, getActiveWordIndex, getWordProgress } from "@/engines/lyrics/timeline";
-import type { LyricRendererProps } from "./types";
-
-export function useCinematicCue({ snapshot, positionMs, config }: LyricRendererProps) {
-  const line = snapshot.activeLine;
-  const nextLine = snapshot.upcomingLines[0];
-  const previousLine = snapshot.previousLines.at(-1);
-  const timed = snapshot.timingPrecision !== "unsynchronized";
-  const end = line ? Math.min(line.endTime, nextLine?.startTime ?? Infinity) : undefined;
-  const words = useMemo(() => timed ? line?.words.filter(word => !word.isEstimated) ?? [] : [], [line, timed]);
-  if (!line) return null;
-
-  const wordIndex = getActiveWordIndex({ ...line, words }, positionMs);
-  const word = words[wordIndex];
-  const start = word?.startTime ?? line.startTime;
-  const cueEnd = word?.endTime ?? (words[0]?.startTime ?? end ?? line.endTime);
-  const duration = Math.min(Math.max(1, config.transitionDurationMs / Math.max(.1, config.speed)), Math.max(1, (cueEnd - start) * .78));
-  const blend = clamp01((positionMs - start) / duration);
-  const progress = word ? getWordProgress(word, positionMs) : clamp01((positionMs - start) / Math.max(1, cueEnd - start));
-  const toCard = (value: {id: string; text: string} | undefined) => value && { id: value.id, text: value.text.trim() };
-  const active = { id: word?.id ?? line.id, text: (word?.text ?? line.text).trim() };
-
-  return {
-    active, wordIndex, progress, rest: (1 - blend) ** 3,
-    precision: word ? "word" : "line",
-    previous: toCard(words[wordIndex - 1] ?? previousLine),
-    next: toCard(words[wordIndex + 1] ?? nextLine),
-    intensity: Math.max(0, Math.min(config.intensity, 1.6)),
-    finalWord: wordIndex >= 0 && wordIndex === words.length - 1 && words.length > 1,
-  };
-}
-
 export function editorialLayout(text: string, ordinal: number, finalWord = false) {
   const length = Array.from(text.trim()).length;
   if (/\s/.test(text.trim()) || length > 10) return "layered";
@@ -39,8 +6,4 @@ export function editorialLayout(text: string, ordinal: number, finalWord = false
   if (finalWord || length <= 5 && ordinal % 2 === 0) return "monument";
   if (ordinal % 3 === 0) return "assembly";
   return length <= 5 ? "split" : "horizontal";
-}
-
-export function isCinematicStyle(style: string) {
-  return style === "kinetic-editorial" || style === "floating-glass";
 }

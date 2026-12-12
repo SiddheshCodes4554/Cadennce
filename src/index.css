@@ -1,22 +1,22 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: "Inter", "Noto Sans Devanagari", system-ui, -apple-system, sans-serif;
-  --font-editorial: "Instrument Serif", Georgia, "Noto Sans Devanagari", serif;
-  --font-display: "Instrument Serif", Georgia, "Noto Sans Devanagari", serif;
-  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+  --font-sans: "Plex", "Noto Sans Devanagari", system-ui, -apple-system, sans-serif;
+  --font-editorial: Georgia, "Noto Sans Devanagari", serif;
+  --font-display: Georgia, "Noto Sans Devanagari", serif;
+  --font-mono: "Plex Mono", ui-monospace, SFMono-Regular, monospace;
 }
 
 :root,
 [data-theme-mode="dark"] {
-  --cad-ink: #0d121a;
-  --cad-surface: #151e2a;
-  --cad-elevated: #202d3d;
-  --cad-text: #edf4ff;
-  --cad-muted: #a7b7ca;
-  --cad-accent: #d6f778;
+  --cad-ink: #151412;
+  --cad-surface: #1e1d1a;
+  --cad-elevated: #302d28;
+  --cad-text: #f6f2e9;
+  --cad-muted: #bab4a9;
+  --cad-accent: #ff784e;
   --cad-on-accent: #10170a;
-  --cad-secondary: #89bdff;
+  --cad-secondary: #dfbc91;
   --cad-border: color-mix(in srgb, var(--cad-text) 12%, transparent);
   --cad-border-strong: color-mix(in srgb, var(--cad-text) 24%, transparent);
   --cad-glass: color-mix(in srgb, var(--cad-surface) 86%, transparent);

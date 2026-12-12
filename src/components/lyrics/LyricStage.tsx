@@ -6,22 +6,9 @@ import {
   type TimelineSnapshot,
 } from "@/engines/lyrics/timeline";
 import { useSettingsStore } from "@/stores/settingsStore";
-import { isListeningStyle, resolveStyleId } from "@/components/lyrics/types";
-import { ListeningLyrics } from "./ListeningLyrics";
-import { Spindle } from "./Spindle";
-import { Cinema } from "@/components/lyrics/Cinema/Cinema";
-import { KineticPoster } from "@/components/lyrics/KineticPoster/KineticPoster";
-import { InkBloom } from "@/components/lyrics/InkBloom/InkBloom";
-import { Afterimage } from "@/components/lyrics/Afterimage/Afterimage";
-import { Flow } from "@/components/lyrics/Flow/Flow";
-import { Cascade } from "@/components/lyrics/Cascade/Cascade";
-import { KaraokePro } from "@/components/lyrics/KaraokePro/KaraokePro";
-import { DepthShift } from "@/components/lyrics/DepthShift/DepthShift";
-import { Spotlight } from "@/components/lyrics/Spotlight/Spotlight";
-import { MinimalType } from "@/components/lyrics/MinimalType/MinimalType";
-import { KineticEditorial } from "./KineticEditorial";
-import { FloatingGlass } from "./FloatingGlass";
-import "./cinematic.css";
+import { resolveStyleId } from "./types";
+import { Performance } from "./Performance";
+import "./performance.css";
 import "./listening.css";
 
 interface LyricStageProps {
@@ -68,7 +55,6 @@ export const LyricStage: React.FC<LyricStageProps> = ({
   const defaultLanguageMode = useSettingsStore((s) => s.general.languageMode);
   const languageMode = preferredLanguageMode ?? defaultLanguageMode;
   const styleId = resolveStyleId(config.style);
-  const listeningStyle = isListeningStyle(styleId);
 
   if (!lyrics || lyrics.lines.length === 0) {
     return (
@@ -78,12 +64,13 @@ export const LyricStage: React.FC<LyricStageProps> = ({
     );
   }
 
-  if (listeningStyle && lyrics.timingPrecision === "unsynchronized") {
+  if (lyrics.timingPrecision === "unsynchronized") {
     return <div className="listening-sheet" data-style={styleId} data-compact={compact || undefined}>
       <p className="listening-sheet-label">Unsynced lyrics</p>
       {(compact ? lyrics.lines.slice(0, 2) : lyrics.lines).map(line => (
         <div key={line.id}>
           <p dir="auto">{languageMode === "translation" ? line.translation?.text ?? line.text : line.text}</p>
+          {languageMode === "romanization" && line.romanization && <p className="listening-translation">{line.romanization}</p>}
           {languageMode === "bilingual" && line.translation && <p dir="auto" className="listening-translation">{line.translation.text}</p>}
         </div>
       ))}
@@ -135,43 +122,6 @@ export const LyricStage: React.FC<LyricStageProps> = ({
   const translation = languageMode === "bilingual" && !rawSnapshot.instrumental.isInstrumental
     ? rawSnapshot.activeLine?.translation : undefined;
 
-  const renderStyle = () => {
-    switch (styleId) {
-      case "line-focus":
-      case "karaoke":
-      case "editorial":
-        return <ListeningLyrics {...props} translation={translation} />;
-      case "kinetic-editorial":
-        return <KineticEditorial {...props} />;
-      case "floating-glass":
-        return <FloatingGlass {...props} />;
-      case "spindle":
-        return <Spindle {...props} />;
-      case "cinema":
-        return <Cinema {...props} />;
-      case "kinetic-poster":
-        return <KineticPoster {...props} />;
-      case "ink-bloom":
-        return <InkBloom {...props} />;
-      case "afterimage":
-        return <Afterimage {...props} />;
-      case "flow":
-        return <Flow {...props} />;
-      case "cascade":
-        return <Cascade {...props} />;
-      case "karaoke-pro":
-        return <KaraokePro {...props} />;
-      case "depth-shift":
-        return <DepthShift {...props} />;
-      case "spotlight":
-        return <Spotlight {...props} />;
-      case "minimal-type":
-        return <MinimalType {...props} />;
-      default:
-        return <Cinema {...props} />;
-    }
-  };
-
   const isDimmedInstrumental =
     rawSnapshot.instrumental.isInstrumental &&
     instrumentalSettings.behavior === "dim";
@@ -180,19 +130,17 @@ export const LyricStage: React.FC<LyricStageProps> = ({
     <div
       data-style={styleId}
       data-compact={compact || undefined}
-      data-listening-style={listeningStyle || undefined}
       data-transparent={transparent || undefined}
       dir="auto"
       className={`lyric-stage @container w-full ${
         isDimmedInstrumental ? "opacity-25" : "opacity-100"
       }`}
     >
-      {renderStyle()}
-      {lyrics.timingPrecision === "unsynchronized" && (
-        <p className="mt-2 text-center text-xs text-[var(--cad-muted)]">Estimated lyric timing</p>
+      <Performance {...props} config={{...config, style: styleId}} />
+      {languageMode === "romanization" && snapshot.activeLine?.romanization && !rawSnapshot.instrumental.isInstrumental && (
+        <p className="listening-translation text-center" dir="auto">{snapshot.activeLine.romanization}</p>
       )}
-
-      {!listeningStyle && translation && (
+      {translation && (
         <div
           className={`mt-4 flex flex-wrap gap-x-2 max-w-3xl mx-auto px-4 select-none ${
             config.alignment === "left"
@@ -202,8 +150,8 @@ export const LyricStage: React.FC<LyricStageProps> = ({
               : "justify-center"
           }`}
         >
-          {translation.words.length === 0 ? (
-            <p lang={translation.language} dir="auto" className="text-sm sm:text-base text-[var(--cad-text)] opacity-90">
+          {translation.words.length === 0 || translation.words.some(w => w.isEstimated) ? (
+            <p lang={translation.language} dir="auto" className="text-sm sm:text-base opacity-90">
               {translation.text}
               {translation.machineTranslated && <span className="ml-2 text-xs text-[var(--cad-muted)]">· Google Translate</span>}
             </p>
@@ -214,7 +162,7 @@ export const LyricStage: React.FC<LyricStageProps> = ({
                 key={w.id}
                 className="text-sm sm:text-base transition-colors duration-100"
                 style={{
-                  color: p > 0 ? "var(--cad-text)" : "var(--cad-muted)",
+                  color: p > 0 ? "var(--listening-lyric,var(--cad-text))" : "var(--listening-muted,var(--cad-muted))",
                   opacity: p > 0 ? 0.92 : 0.55,
                 }}
               >

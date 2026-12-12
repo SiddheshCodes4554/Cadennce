@@ -15,7 +15,7 @@ import {
 } from "@/services/overlay/overlayBridge";
 import { exitNativeFullscreen } from "@/services/immersive/immersiveService";
 import { isEditableElement } from "@/hooks/useImmersiveMode";
-import { HomePage, LibraryPage } from "@/pages/HomePage";
+import { HomePage, LibraryPage, QueuePage } from "@/pages/HomePage";
 import { LyricsStudioPage } from "@/pages/LyricsStudioPage";
 import { LyricsLabPage } from "@/pages/LyricsLabPage";
 import { AnimationGalleryPage } from "@/pages/AnimationGalleryPage";
@@ -185,6 +185,7 @@ export const App: React.FC = () => {
       case "home":
       case "now-playing":
         return <HomePage />;
+      case "queue": return <QueuePage />;
       case "library":
         return <LibraryPage />;
       case "studio":

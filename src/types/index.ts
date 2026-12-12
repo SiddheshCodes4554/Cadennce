@@ -2,6 +2,7 @@ export type AppRoute =
   | "home"
   | "now-playing"
   | "library"
+  | "queue"
   | "studio"
   | "lyrics-lab"
   | "gallery"
@@ -10,23 +11,7 @@ export type AppRoute =
   | "themes"
   | "settings";
 
-export type LyricStyleId =
-  | "line-focus"
-  | "karaoke"
-  | "editorial"
-  | "kinetic-editorial"
-  | "floating-glass"
-  | "cinema"
-  | "kinetic-poster"
-  | "ink-bloom"
-  | "afterimage"
-  | "flow"
-  | "cascade"
-  | "karaoke-pro"
-  | "depth-shift"
-  | "spotlight"
-  | "minimal-type"
-  | "spindle";
+export type LyricStyleId = typeof import("@/components/lyrics/types").LISTENING_STYLES[number];
 
 export type LyricFontFamily = "sans" | "editorial" | "mono";
 export type LyricFontWeight = 400 | 500 | 600 | 700 | 800;
@@ -68,7 +53,7 @@ export interface ShortcutConfig {
 
 export type PlaybackStatus = "playing" | "paused" | "stopped";
 export type TimingPrecision = "word" | "line" | "estimated" | "unsynchronized";
-export type LanguageDisplayMode = "original" | "translation" | "bilingual";
+export type LanguageDisplayMode = "original" | "translation" | "bilingual" | "romanization";
 export type InstrumentalBehavior = "hide" | "dim" | "indicator";
 export type MusicProviderMode = "windows" | "simulator";
 export type ConnectionStatus = "connected" | "no-session" | "unavailable";

@@ -11,6 +11,17 @@ export class DevelopmentSampleProvider implements MusicProvider {
   readonly id = "dev-simulator";
   readonly name = "Development Simulator";
 
+  private order = SAMPLE_TRACKS.map((_, index) => index);
+
+  move(from: number, to: number) {
+    const order = [...this.order];
+    if (order[from] !== undefined && order[to] !== undefined) {
+      order.splice(to, 0, ...order.splice(from, 1));
+      this.order = order;
+    }
+    return order;
+  }
+
   private trackIndex = 0;
   private status: PlaybackStatus = "playing";
   private positionMs = 1800;
@@ -74,7 +85,7 @@ export class DevelopmentSampleProvider implements MusicProvider {
   }
 
   async next(): Promise<void> {
-    this.trackIndex = (this.trackIndex + 1) % SAMPLE_TRACKS.length;
+    this.trackIndex = this.order[(this.order.indexOf(this.trackIndex) + 1) % this.order.length];
     this.positionMs = 0;
     this.status = "playing";
     this.emit();
@@ -82,7 +93,7 @@ export class DevelopmentSampleProvider implements MusicProvider {
 
   async previous(): Promise<void> {
     this.trackIndex =
-      (this.trackIndex - 1 + SAMPLE_TRACKS.length) % SAMPLE_TRACKS.length;
+      this.order[(this.order.indexOf(this.trackIndex) - 1 + this.order.length) % this.order.length];
     this.positionMs = 0;
     this.status = "playing";
     this.emit();

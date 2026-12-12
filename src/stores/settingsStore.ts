@@ -19,13 +19,13 @@ import type {
 } from "@/types";
 
 export const DEFAULT_ANIMATION_CONFIG: AnimationConfig = {
-  style: "line-focus",
+  style: "kinetic-editorial",
   fontFamily: "sans",
   fontSizePx: 40,
   fontWeight: 700,
-  primaryColor: "#edf4ff",
+  primaryColor: "#f6f2e9",
   inactiveColor: "rgba(167, 183, 202, 0.72)",
-  glowColor: "#d6f778",
+  glowColor: "#ff784e",
   backgroundOpacity: 0.12,
   environment: "album-ambient",
   blurAmount: 12,
@@ -80,6 +80,14 @@ function lyricColors(themeId: string, accent: string | null) {
   return { primaryColor: theme.text, inactiveColor: theme.muted, glowColor: accent ?? theme.accent };
 }
 
+export function loadLanguageMode(): GeneralSettings["languageMode"] {
+  try {
+    const value = localStorage.getItem("cadennce:language");
+    if (value === "original" || value === "translation" || value === "romanization") return value;
+  } catch { /* Optional storage */ }
+  return "bilingual";
+}
+
 export const useSettingsStore = create<SettingsState>((set, get) => {
   const initialThemeId = loadPersistedThemeId();
   const initialAccent = loadPersistedAccent();
@@ -112,7 +120,7 @@ export const useSettingsStore = create<SettingsState>((set, get) => {
     launchOnStartup: false,
     minimizeToTray: true,
     preferredLyricsProvider: "lrclib",
-    languageMode: "bilingual",
+    languageMode: loadLanguageMode(),
     instrumental: {
       enabled: true,
       gapThresholdMs: 5500,
@@ -165,7 +173,11 @@ export const useSettingsStore = create<SettingsState>((set, get) => {
     set({ overlay: next });
     void pushOverlayConfig(next);
   },
-  setGeneral: (patch) =>
-    set((s) => ({ general: { ...s.general, ...patch } })),
+  setGeneral: (patch) => {
+    if (patch.languageMode) {
+      try { localStorage.setItem("cadennce:language", patch.languageMode); } catch { /* Keep the session selection */ }
+    }
+    set((s) => ({ general: { ...s.general, ...patch } }));
+  },
   };
 });

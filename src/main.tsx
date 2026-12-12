@@ -5,6 +5,7 @@ import { OverlayApp } from "./overlay/OverlayApp";
 import "./index.css";
 import "./listening-ui.css";
 import "./workspace.css";
+import "./sleeve.css";
 
 const isOverlayWindow =
   typeof window !== "undefined" &&

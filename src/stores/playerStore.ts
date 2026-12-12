@@ -56,6 +56,8 @@ interface PlayerState {
   controls: SupportedControls;
 
   trackIndex: number;
+  sampleOrder: number[];
+  moveSample: (from:number, to:number) => void;
   track: TrackMetadata;
   lyrics: LyricsTimeline | null;
   lyricsStatus: LyricsStatus;
@@ -123,6 +125,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
         connectionReason: snap.connectionReason,
         sessions: snap.sessions,
         controls: snap.controls,
+        trackIndex: SAMPLE_TRACKS.indexOf(entry),
         track: entry.track,
         lyrics: entry.lyrics,
         lyricsStatus: "ready",
@@ -222,6 +225,8 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
     controls: EMPTY_CONTROLS,
 
     trackIndex: 0,
+    sampleOrder: SAMPLE_TRACKS.map((_, i) => i),
+    moveSample: (from, to) => set({sampleOrder: sampleProvider.move(from,to)}),
     track: SAMPLE_TRACKS[0].track,
     lyrics: SAMPLE_TRACKS[0].lyrics,
     lyricsStatus: "ready",
