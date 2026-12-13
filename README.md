@@ -7,13 +7,14 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/SiddheshCodes4554/Cadennce/releases/latest/download/Cadennce-Setup.exe"><img alt="Install for Windows x64" src="https://img.shields.io/badge/Windows_x64-Setup-ff8056?style=for-the-badge&amp;labelColor=201c1b"></a>
-  <a href="https://github.com/SiddheshCodes4554/Cadennce/releases/latest/download/cadennce.dmg"><img alt="Download for macOS Universal" src="https://img.shields.io/badge/macOS_Universal-Download_.dmg-d8d0c5?style=for-the-badge&amp;labelColor=201c1b"></a>
+  <a href="https://github.com/SiddheshCodes4554/Cadennce/releases/latest"><img alt="Windows downloads" src="https://img.shields.io/badge/Windows_x64-Downloads-ff8056?style=for-the-badge&amp;labelColor=201c1b"></a>
+  <a href="https://github.com/SiddheshCodes4554/Cadennce/releases/latest"><img alt="Download for macOS Universal" src="https://img.shields.io/badge/macOS_Universal-Downloads-d8d0c5?style=for-the-badge&amp;labelColor=201c1b"></a>
   <a href="https://github.com/SiddheshCodes4554/Cadennce/releases/latest/download/cadennce.deb"><img alt="Download experimental Debian and Ubuntu package" src="https://img.shields.io/badge/Linux_preview-Download_.deb-fcc27c?style=for-the-badge&amp;labelColor=201c1b"></a>
 </p>
 
 <p align="center">
   <a href="#get-started">Get started</a> &nbsp; · &nbsp;
+  <a href="#updating-cadennce">Updates</a> &nbsp; · &nbsp;
   <a href="#lyrics-studio">Lyrics Studio</a> &nbsp; · &nbsp;
   <a href="#vinyl">Vinyl</a> &nbsp; · &nbsp;
   <a href="https://github.com/SiddheshCodes4554/Cadennce/releases">Releases</a> &nbsp; · &nbsp;
@@ -26,28 +27,64 @@ Keep listening in Spotify, VLC, or a browser. Cadennce follows the track your pl
 
 ## Get started
 
-| Platform | Download | Installation |
+[**Open the latest release**](https://github.com/SiddheshCodes4554/Cadennce/releases/latest) and choose a file under **Assets**. The **0.2.0** source adds Windows and Mac setup wizards and in-app updates. If the release still shows **0.1.0**, use the portable Windows app, Mac disk image or Linux package. That version needs one manual upgrade to get the updater.
+
+| System | Guided installation | Other downloads |
 | --- | --- | --- |
-| Windows x64 | [Cadennce-Setup.exe](https://github.com/SiddheshCodes4554/Cadennce/releases/latest/download/Cadennce-Setup.exe) | Install for your account, then open Cadennce from Start. A desktop shortcut is optional. |
-| Windows portable | [cadennce.exe](https://github.com/SiddheshCodes4554/Cadennce/releases/latest/download/cadennce.exe) | Run the portable executable. Requires Microsoft Edge WebView2. |
-| macOS (Apple Silicon & Intel) | [cadennce.dmg](https://github.com/SiddheshCodes4554/Cadennce/releases/latest/download/cadennce.dmg) | Open the disk image and drag **Cadennce** to Applications. Supports Spotify and Apple Music. |
-| Debian / Ubuntu · experimental | [cadennce.deb](https://github.com/SiddheshCodes4554/Cadennce/releases/latest/download/cadennce.deb) | From the download folder, run `sudo apt install ./cadennce.deb`, then open Cadennce from the app menu. |
+| Windows x64 | **Cadennce-Setup.exe** · 0.2.0+ | [Portable .exe](https://github.com/SiddheshCodes4554/Cadennce/releases/latest/download/cadennce.exe) |
+| macOS · Apple Silicon and Intel | **Cadennce-Setup.pkg** · 0.2.0+ | [Drag-and-drop .dmg](https://github.com/SiddheshCodes4554/Cadennce/releases/latest/download/cadennce.dmg) |
+| Debian and Ubuntu · preview | [**cadennce.deb**](https://github.com/SiddheshCodes4554/Cadennce/releases/latest/download/cadennce.deb) | Open with your package manager or use apt |
 
-1. Start a song in a player that shares a Windows media session or a Linux MPRIS session.
-2. Open **Now Playing**. If several players are running, pick one under **Settings → Playback & lyrics → Preferred Music App**.
-3. Press **F11** to go immersive. Choose a lyrics layout or **Vinyl fullscreen** from the layout menu.
+<p align="center">
+  <img src="docs/design-review/windows-setup.png" width="680" alt="Windows setup showing the vinyl artwork, per-user installation folder and optional desktop shortcut">
+</p>
 
-Want to try the visuals without playing music? Choose **Dev Simulator** in playback settings. The screenshots on this page use the built-in sample tracks.
+<details>
+<summary><strong>Windows · Install once and launch from Start</strong></summary>
 
-> **Linux preview** needs WebKitGTK 4.1 (2.44 or newer) and a PulseAudio or PipeWire Pulse server for volume. The package and adapter have been checked with simulated devices. Live Linux playback still needs desktop testing. The floating overlay is Windows-only.
+Close any running portable copy. Run **Cadennce-Setup.exe**, choose whether to add a desktop shortcut, then select **Install Cadennce**. Select **Open Cadennce** when setup finishes. If prompted, install Microsoft Edge WebView2 first.
+
+Setup installs to `%LOCALAPPDATA%\Programs\Cadennce` for your account. Use the Start menu shortcut to keep updating that copy. To uninstall, open **Settings → Apps → Installed apps** and find Cadennce. Your settings and lyrics cache stay on this PC.
+
+</details>
+
+<details>
+<summary><strong>macOS · Choose the installer or disk image</strong></summary>
+
+Quit Cadennce. Open **Cadennce-Setup.pkg** and follow the installer. In Finder, choose **Go → Home → Applications** to open Cadennce. The package targets `~/Applications` so updates can replace the app in place.
+
+Prefer the disk image? Open **cadennce.dmg**, drag Cadennce to a writable Applications folder and eject the image before launching. Keep one copy to avoid opening an older version. To uninstall, quit and move the app to Trash.
+
+</details>
+
+<details>
+<summary><strong>Debian / Ubuntu · Install with your software manager or apt</strong></summary>
+
+Open **cadennce.deb** in your graphical package manager and choose **Install**. Alternatively, run this from the folder containing the download.
+
+```sh
+sudo apt install ./cadennce.deb
+```
+
+Open **Cadennce** from the application menu. Use `sudo apt remove cadennce` to uninstall. The Linux preview needs WebKitGTK 4.1 (2.44 or newer) and a PulseAudio or PipeWire Pulse server for volume. Live Linux playback still needs desktop testing.
+
+</details>
+
+### Your first track
+
+1. Play a song in a Windows media player, Spotify or Music on macOS, or an MPRIS player on Linux.
+2. Open **Now Playing**. If several players are running, choose **Settings → Playback & lyrics → Preferred Music App**.
+3. Press **F11** for immersive mode. Pick a lyrics layout or **Vinyl fullscreen**.
+
+Try **Dev Simulator** in playback settings to explore the sample tracks shown here. The floating desktop overlay is Windows-only.
 
 ### Updating Cadennce
 
-Starting with **0.2.0**, open **Settings → Playback & lyrics → App updates** to check for a newer stable release. Select **Update and restart** when you're ready. Cadennce also checks on launch and every six hours. Turn off automatic checks in the same panel to check manually.
+In **0.2.0 and later**, open **Settings → Playback & lyrics → App updates** and select **Check for updates**. When a newer stable release appears, select **Update and restart**. Your settings and lyrics cache stay in place.
 
-If you're on 0.1.0, switch to an updater-enabled build once. On Windows, close the portable copy and run **Cadennce-Setup.exe** once. Setup installs to `%LOCALAPPDATA%\Programs\Cadennce`. Launch from Start to update the installed copy. Remove it through **Settings → Apps → Installed apps** without deleting your preferences. On Mac, run the app from a writable Applications folder outside the disk image. Debian and Ubuntu will ask for administrator approval through PolicyKit. Updates leave your settings and lyrics cache in place.
-
-Cadennce checks the download size and SHA-256 against GitHub's release metadata before installation. This relies on the GitHub repository and HTTPS. There is no separate publisher signature check.
+- Cadennce checks on launch and every six hours. You can switch off automatic checks and keep checking manually.
+- Windows and macOS need a writable app folder. On Linux, approve the system installation prompt.
+- Cadennce verifies file size and SHA-256 against GitHub release metadata over HTTPS. It does not independently verify a publisher signature.
 
 ## Lyrics Studio
 
@@ -80,7 +117,7 @@ The record turns at 33⅓ RPM with the cover art at its center. Pause to lift th
 
 ## Development
 
-The React and TypeScript frontend runs in Tauri 2 on Windows and a Python GTK/WebKit host on Linux. Use a current Node.js LTS release and npm.
+The React and TypeScript frontend runs in Tauri 2 on Windows and macOS and a Python GTK/WebKit host on Linux. Use a current Node.js LTS release and npm.
 
 ```sh
 npm ci
@@ -104,15 +141,15 @@ The setup build also needs PowerShell 7 and the Windows .NET Framework 4.x compi
 **macOS** needs Xcode Command Line Tools and stable Rust (`aarch64-apple-darwin` and `x86_64-apple-darwin` targets for universal builds).
 
 ```sh
-npm run tauri build -- --target universal-apple-darwin --bundles dmg
+npm run build:macos
 ```
 
-The disk image is written to `src-tauri/target/universal-apple-darwin/release/bundle/dmg/`.
+The build uses Python 3, `pkgbuild` and `productbuild`. Find `pkg/Cadennce-Setup.pkg` and the disk image under `src-tauri/target/universal-apple-darwin/release/bundle/`. The updater still uses the disk image. Signing and notarization require separate configuration.
 
 **Linux** needs Python 3.9+ to package the app. Install the resulting package with apt to resolve the desktop dependencies.
 
 ```sh
-python3 -B linux/test_playback.py
+python3 -B -m unittest discover -s linux
 npm run build:linux
 ```
 
@@ -122,7 +159,7 @@ The Debian package is written to `src-tauri/target/release/bundle/deb/`.
 
 1. Set the same higher version in `package.json`, `src-tauri/Cargo.toml` and `src-tauri/tauri.conf.json`. Refresh both lockfiles and commit the changes.
 2. Push a new matching tag such as `v0.2.1`. Release Builds tests the tagged code and prepares a GitHub draft with `Cadennce-Setup.exe`, `cadennce.exe`, `cadennce.dmg` and `cadennce.deb`.
-3. Review and test all four packages. Publish the draft as the latest stable release. Ordinary commits, drafts and prereleases don't trigger an update. Keep the filenames unchanged and use a new version for each release.
+3. Review and test all five packages. Publish the draft as the latest stable release. Ordinary commits, drafts and prereleases don't trigger an update. Keep the filenames unchanged and use a new version for each release.
 
 </details>
 

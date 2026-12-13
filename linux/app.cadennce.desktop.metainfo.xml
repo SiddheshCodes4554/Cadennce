@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>app.cadennce.desktop</id>
+  <metadata_license>MIT</metadata_license>
+  <project_license>MIT</project_license>
+  <name>Cadennce</name>
+  <summary>Follow synced lyrics and control a virtual turntable</summary>
+  <description>
+    <p>Play music in a desktop player or browser that shares its playback over MPRIS. Cadennce follows the active song and displays lyrics as it plays.</p>
+    <p>Choose a typography style in Lyrics Studio or fill the screen with a spinning record, cover art and playback controls.</p>
+  </description>
+  <launchable type="desktop-id">cadennce.desktop</launchable>
+  <url type="homepage">https://github.com/SiddheshCodes4554/Cadennce</url>
+  <url type="bugtracker">https://github.com/SiddheshCodes4554/Cadennce/issues</url>
+  <categories><category>AudioVideo</category><category>Audio</category><category>Player</category></categories>
+  <provides><binary>cadennce</binary></provides>
+</component>

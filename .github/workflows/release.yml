@@ -56,8 +56,17 @@ jobs:
       - name: Build universal macOS app
         if: runner.os == 'macOS'
         run: |
-          npm run tauri build -- --target universal-apple-darwin --bundles dmg
+          npm run build:macos
           cp src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg cadennce.dmg
+          installer -pkg src-tauri/target/universal-apple-darwin/release/bundle/pkg/Cadennce-Setup.pkg -target CurrentUserHomeDirectory
+          test -w "$HOME/Applications/Cadennce.app"
+          test -x "$HOME/Applications/Cadennce.app/Contents/MacOS/cadennce"
+      - uses: actions/upload-artifact@v4
+        if: runner.os == 'macOS'
+        with:
+          name: macos-setup
+          path: src-tauri/target/universal-apple-darwin/release/bundle/pkg/Cadennce-Setup.pkg
+          if-no-files-found: error
       - name: Build and test Windows setup and portable app
         if: runner.os == 'Windows'
         run: |
@@ -79,6 +88,13 @@ jobs:
           npm run build:linux
           cp src-tauri/target/release/bundle/deb/*.deb cadennce.deb
           dpkg-deb --info cadennce.deb
+          sudo apt-get update
+          sudo apt-get install -y ./cadennce.deb desktop-file-utils
+          desktop-file-validate /usr/share/applications/cadennce.desktop
+          test -x /usr/bin/cadennce
+          test -s /usr/share/cadennce/updates.py
+          sudo apt-get remove -y cadennce
+          test ! -e /usr/bin/cadennce
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.asset }}
@@ -100,4 +116,4 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || exit 1
-          gh release create "$TAG" --verify-tag --draft --generate-notes Cadennce-Setup.exe cadennce.exe cadennce.deb cadennce.dmg
+          gh release create "$TAG" --verify-tag --draft --generate-notes Cadennce-Setup.exe cadennce.exe cadennce.deb Cadennce-Setup.pkg cadennce.dmg

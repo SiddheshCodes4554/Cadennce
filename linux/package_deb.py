@@ -41,6 +41,7 @@ Version: {version}-1
 Architecture: all
 Section: sound
 Priority: optional
+Homepage: https://github.com/SiddheshCodes4554/Cadennce
 Maintainer: Cadennce <SiddheshCodes4554@users.noreply.github.com>
 Depends: python3 (>= 3.9), python3-gi, python3-dbus, gir1.2-gtk-3.0, gir1.2-webkit2-4.1, libwebkit2gtk-4.1-0 (>= 2.44), pulseaudio-utils, ca-certificates, pkexec
 Description: Cadennce desktop lyrics and vinyl player
@@ -54,6 +55,8 @@ Exec=cadennce
 Icon=cadennce
 Terminal=false
 Categories=AudioVideo;Audio;Player;
+Keywords=lyrics;music;vinyl;MPRIS;
+StartupNotify=true
 """
     source = Path("linux/cadennce.py").read_bytes().replace(b"\r\n", b"\n")
     compile(source, "cadennce.py", "exec")
@@ -66,6 +69,8 @@ Categories=AudioVideo;Audio;Player;
         ("usr/share/cadennce/cadennce.py", source, 0o644),
         ("usr/share/cadennce/index.html", html, 0o644),
         ("usr/share/applications/cadennce.desktop", desktop, 0o644),
+        ("usr/share/metainfo/app.cadennce.desktop.metainfo.xml",
+         Path("linux/app.cadennce.desktop.metainfo.xml").read_bytes(), 0o644),
         ("usr/share/icons/hicolor/128x128/apps/cadennce.png",
          Path("src-tauri/icons/128x128.png").read_bytes(), 0o644),
     ]
