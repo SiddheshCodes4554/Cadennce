@@ -1,0 +1,79 @@
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ Title="Cadennce Setup" Width="748" Height="488" ResizeMode="CanMinimize"
+ Background="#191819" Foreground="#FFF6E9" FontFamily="Segoe UI" FontSize="14"
+ WindowStartupLocation="CenterScreen">
+ <Window.Resources>
+  <Style TargetType="Button">
+   <Setter Property="Cursor" Value="Hand"/>
+   <Setter Property="Background" Value="#FF895F"/>
+   <Setter Property="Foreground" Value="#221812"/>
+   <Setter Property="Padding" Value="22,12"/>
+   <Setter Property="FontWeight" Value="SemiBold"/>
+   <Setter Property="Template">
+    <Setter.Value>
+     <ControlTemplate TargetType="Button">
+      <Border Name="Surface" Background="{TemplateBinding Background}" CornerRadius="8" Padding="{TemplateBinding Padding}">
+       <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+      </Border>
+      <ControlTemplate.Triggers>
+       <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Surface" Property="Opacity" Value=".85"/></Trigger>
+       <Trigger Property="IsPressed" Value="True"><Setter TargetName="Surface" Property="Opacity" Value=".7"/></Trigger>
+       <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Surface" Property="Opacity" Value=".55"/></Trigger>
+      </ControlTemplate.Triggers>
+     </ControlTemplate>
+    </Setter.Value>
+   </Setter>
+  </Style>
+ </Window.Resources>
+ <Grid>
+  <Grid.ColumnDefinitions><ColumnDefinition Width="266"/><ColumnDefinition/></Grid.ColumnDefinitions>
+  <Grid ClipToBounds="True">
+   <Grid.Background>
+    <LinearGradientBrush StartPoint="0,0" EndPoint=".7,1">
+     <GradientStop Color="#291C20" Offset="0"/><GradientStop Color="#A83F26" Offset=".63"/><GradientStop Color="#FFAB61" Offset="1"/>
+    </LinearGradientBrush>
+   </Grid.Background>
+   <StackPanel Margin="27,36,0,0">
+    <TextBlock FontFamily="Georgia" FontSize="45" FontStyle="Italic" Text="Cadennce"/>
+    <TextBlock FontSize="16" Foreground="#FFDEBD" Margin="3,18,0,0" Text="Feel every word.&#10;See every beat."/>
+   </StackPanel>
+   <Canvas Width="410" Height="410" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="-47,177,0,0" Name="Vinyl">
+    <Ellipse Width="410" Height="410" Stroke="#FFD396" StrokeThickness="2">
+     <Ellipse.Fill>
+      <LinearGradientBrush StartPoint="0,.25" EndPoint="1,.75">
+       <GradientStop Color="#121114" Offset="0"/><GradientStop Color="#383237" Offset=".24"/>
+       <GradientStop Color="#121114" Offset=".43"/><GradientStop Color="#09080B" Offset=".65"/><GradientStop Color="#30272A" Offset="1"/>
+      </LinearGradientBrush>
+     </Ellipse.Fill>
+    </Ellipse>
+    <Ellipse Canvas.Left="139" Canvas.Top="139" Width="132" Height="132">
+     <Ellipse.Fill><LinearGradientBrush StartPoint="0,0" EndPoint=".5,1"><GradientStop Color="#FFCF76" Offset="0"/><GradientStop Color="#FE6844" Offset="1"/></LinearGradientBrush></Ellipse.Fill>
+    </Ellipse>
+    <Ellipse Canvas.Left="146" Canvas.Top="146" Width="118" Height="118" Stroke="#88492F"/>
+    <Path Stroke="#211513" StrokeThickness="7" Data="M179,189v32 M192,173v64 M205,196v18 M218,181v48 M231,192v26"/>
+   </Canvas>
+  </Grid>
+  <Grid Grid.Column="1" Margin="34,35,34,30">
+   <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+   <StackPanel>
+    <TextBlock Name="Version" FontFamily="Consolas" FontSize="13" Foreground="#FFA881"/>
+    <TextBlock Name="Heading" FontWeight="SemiBold" FontSize="29" Margin="0,16,0,10" Text="Install Cadennce"/>
+    <TextBlock Name="Body" LineHeight="22" Foreground="#D6CFCA" TextWrapping="Wrap" Text="Open Cadennce from the Start menu and get future updates right in the app."/>
+   </StackPanel>
+   <StackPanel Grid.Row="1" VerticalAlignment="Center">
+    <Border Background="#282628" CornerRadius="8" Padding="15,13" Name="Folder">
+     <StackPanel>
+      <TextBlock Foreground="#C4BCB5" FontSize="12" Text="Install location  ·  Just for you"/>
+      <TextBlock Name="Location" Margin="0,5,0,0" FontSize="13" TextWrapping="Wrap"/>
+     </StackPanel>
+    </Border>
+    <CheckBox Name="Desktop" Margin="1,16,0,0" Foreground="#FFF6E9" VerticalContentAlignment="Center" Content="  Add a desktop shortcut" IsChecked="True"/>
+    <ProgressBar Name="Progress" Visibility="Collapsed" Height="4" IsIndeterminate="True" Foreground="#FF895F"/>
+   </StackPanel>
+   <DockPanel Grid.Row="2" LastChildFill="False">
+    <Button DockPanel.Dock="Left" Name="Cancel" Background="#302E30" Foreground="White" Content="Cancel" IsCancel="True"/>
+    <Button DockPanel.Dock="Right" Name="Action" Content="Install Cadennce" IsDefault="True"/>
+   </DockPanel>
+  </Grid>
+ </Grid>
+</Window>

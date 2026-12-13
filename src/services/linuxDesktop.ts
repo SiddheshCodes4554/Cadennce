@@ -13,12 +13,12 @@ if (host && channel) {
   host.cadennceReply = (key, result, error) => pending.get(key)?.(result, error);
 }
 
-export function linuxRequest<T>(command: "snapshot" | "control" | "volume" | "fullscreen" | "translate",
+export function linuxRequest<T>(command: "snapshot" | "control" | "volume" | "fullscreen" | "translate" | "check_update" | "install_update",
   args: Record<string, unknown> = {}): Promise<T> {
   if (!channel) return Promise.reject(new Error("Linux desktop unavailable"));
   return new Promise((resolve, reject) => {
     const id = ++serial;
-    const timeout = setTimeout(() => host?.cadennceReply?.(id, null, "Request timed out"), 15000);
+    const timeout = setTimeout(() => host?.cadennceReply?.(id, null, "Request timed out"), command === "install_update" ? 300000 : command === "check_update" ? 30000 : 15000);
     pending.set(id, (result, error) => {
       clearTimeout(timeout);
       pending.delete(id);

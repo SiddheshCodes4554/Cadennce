@@ -120,3 +120,15 @@ main .workspace-heading h1,.listening-top h1,.listening-empty h1 {font:italic cl
 .performance-art:has(.impression) .impression {min-width:0}
 [data-compact] .performance-art:has(.impression) {min-height:0;height:min(42cqh,18cqi)}
 [data-compact] .impression {padding:0}
+
+.update-version { color:var(--cad-muted); margin-left:.4rem; font: .76rem var(--font-mono); }
+.update-notice {
+  position:fixed; top:4.25rem; right:1.2rem; z-index:40;
+  display:flex; align-items:center; max-width:calc(100vw - 2.4rem);
+  color:var(--cad-text); background:var(--cad-surface); border:var(--seam);
+  box-shadow:var(--lift); border-radius:var(--unit); font-size:.86rem;
+}
+.update-notice button { display:flex; gap:.65rem; align-items:center; padding:.88rem; }
+.update-notice strong, .update-notice svg { color:var(--accent-detail); }
+.settings-content [aria-label="Cadennce updates"] input { accent-color:var(--cad-accent); }
+.settings-content [aria-label="Cadennce updates"] button:disabled { opacity:.72; cursor:progress; }

@@ -1,3 +1,4 @@
+import { UpdateSettings } from "@/components/ui/AppUpdates";
 import { isLinuxDesktop } from "@/services/linuxDesktop";
 import React from "react";
 import { useSettingsStore } from "@/stores/settingsStore";
@@ -25,6 +26,7 @@ export const GeneralSettingsPage: React.FC = () => {
     <div className="workspace-scroll">
       <div className="workspace-content settings-content">
         <WorkspaceHeading title="Playback & lyrics" />
+        <UpdateSettings />
 
         {/* Music Provider Selection */}
         <div className="settings-section p-5 space-y-4">

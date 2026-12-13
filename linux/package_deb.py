@@ -42,7 +42,7 @@ Architecture: all
 Section: sound
 Priority: optional
 Maintainer: Cadennce <SiddheshCodes4554@users.noreply.github.com>
-Depends: python3 (>= 3.9), python3-gi, python3-dbus, gir1.2-gtk-3.0, gir1.2-webkit2-4.1, libwebkit2gtk-4.1-0 (>= 2.44), pulseaudio-utils, ca-certificates
+Depends: python3 (>= 3.9), python3-gi, python3-dbus, gir1.2-gtk-3.0, gir1.2-webkit2-4.1, libwebkit2gtk-4.1-0 (>= 2.44), pulseaudio-utils, ca-certificates, pkexec
 Description: Cadennce desktop lyrics and vinyl player
  Synchronized lyrics and turntable controls for Linux MPRIS players.
 """
@@ -57,7 +57,11 @@ Categories=AudioVideo;Audio;Player;
 """
     source = Path("linux/cadennce.py").read_bytes().replace(b"\r\n", b"\n")
     compile(source, "cadennce.py", "exec")
+    updates = Path("linux/updates.py").read_bytes().replace(b"\r\n", b"\n")
+    compile(updates, "updates.py", "exec")
     files = [
+        ("usr/share/cadennce/updates.py", updates, 0o644),
+        ("usr/share/cadennce/version", version.encode(), 0o644),
         ("usr/bin/cadennce", b"#!/bin/sh\nexec /usr/bin/python3 -I /usr/share/cadennce/cadennce.py\n", 0o755),
         ("usr/share/cadennce/cadennce.py", source, 0o644),
         ("usr/share/cadennce/index.html", html, 0o644),

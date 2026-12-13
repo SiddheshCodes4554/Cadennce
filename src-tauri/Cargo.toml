@@ -1,7 +1,7 @@
 [package]
 name = "cadennce"
 default-run = "cadennce"
-version = "0.1.0"
+version = "0.2.0"
 description = "Cadennce — Feel every word. See every beat. Open-source Windows desktop music & synchronized lyrics experience."
 authors = ["Cadennce Contributors"]
 license = "MIT"
@@ -22,6 +22,9 @@ required-features = ["capture-tool"]
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
+sha2 = "0.11"
+semver = "1"
+tempfile = "3"
 tauri = { version = "2", features = [] }
 tauri-plugin-global-shortcut = "2"
 serde = { version = "1", features = ["derive"] }
@@ -32,6 +35,7 @@ rusqlite = { version = "0.32", features = ["bundled"] }
 base64 = "0.22"
 
 [target.'cfg(target_os = "windows")'.dependencies]
+winreg = "0.56"
 windows = { version = "0.59", features = [
     "Foundation",
     "Foundation_Collections",

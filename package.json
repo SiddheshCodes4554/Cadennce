@@ -1,13 +1,14 @@
 {
   "name": "cadennce",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Cadennce — Feel every word. See every beat. An open-source Windows desktop music & synchronized lyrics experience.",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
     "build:linux": "tsc -b && node linux/build.mjs",
+    "build:setup": "npm run tauri build -- --no-bundle && pwsh.exe -NoProfile -File src-tauri/installer/build.ps1 -Test",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",

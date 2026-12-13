@@ -1,3 +1,4 @@
+import { UpdateNotice } from "@/components/ui/AppUpdates";
 import React, { useEffect } from "react";
 import { MotionConfig } from "framer-motion";
 import { TitleBar } from "@/components/ui/TitleBar";
@@ -218,6 +219,7 @@ export const App: React.FC = () => {
         </main>
       </div>
       <MiniPlayerBar />
+      <UpdateNotice />
     </div></MotionConfig>
   );
 };

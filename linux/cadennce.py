@@ -121,6 +121,10 @@ def translate(text):
 
 
 def main():
+    import sys
+    # The launcher uses python -I. Import only from the installed application directory.
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from updates import check_update, install_update
     import gi
     gi.require_version("Gtk", "3.0")
     gi.require_version("WebKit2", "4.1")
@@ -140,6 +144,10 @@ def main():
 
     def dispatch(command, args):
         nonlocal sessions
+        if command == "check_update":
+            return check_update()
+        if command == "install_update":
+            return install_update(args["offer"])
         if command == "volume":
             return volume(args)
         if command == "translate":
@@ -171,12 +179,16 @@ def main():
         def complete(task):
             try:
                 result = task.result()
+                if command == "install_update":
+                    subprocess.Popen(["/usr/bin/cadennce"], start_new_session=True)
+                    GLib.idle_add(Gtk.main_quit)
+                    return
                 json.dumps(result)
                 GLib.idle_add(reply, key, result, None)
             except Exception as exc:
                 GLib.idle_add(reply, key, None, type(exc).__name__)
 
-        pool = network if command == "translate" else media
+        pool = network if command in ("translate", "check_update", "install_update") else media
         pool.submit(dispatch, command, args).add_done_callback(complete)
 
     def restrict_navigation(view, decision, kind):

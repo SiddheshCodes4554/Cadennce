@@ -7,7 +7,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/SiddheshCodes4554/Cadennce/releases/latest/download/cadennce.exe"><img alt="Download for Windows x64" src="https://img.shields.io/badge/Windows_x64-Download_.exe-ff8056?style=for-the-badge&amp;labelColor=201c1b"></a>
+  <a href="https://github.com/SiddheshCodes4554/Cadennce/releases/latest/download/Cadennce-Setup.exe"><img alt="Install for Windows x64" src="https://img.shields.io/badge/Windows_x64-Setup-ff8056?style=for-the-badge&amp;labelColor=201c1b"></a>
   <a href="https://github.com/SiddheshCodes4554/Cadennce/releases/latest/download/cadennce.dmg"><img alt="Download for macOS Universal" src="https://img.shields.io/badge/macOS_Universal-Download_.dmg-d8d0c5?style=for-the-badge&amp;labelColor=201c1b"></a>
   <a href="https://github.com/SiddheshCodes4554/Cadennce/releases/latest/download/cadennce.deb"><img alt="Download experimental Debian and Ubuntu package" src="https://img.shields.io/badge/Linux_preview-Download_.deb-fcc27c?style=for-the-badge&amp;labelColor=201c1b"></a>
 </p>
@@ -28,7 +28,8 @@ Keep listening in Spotify, VLC, or a browser. Cadennce follows the track your pl
 
 | Platform | Download | Installation |
 | --- | --- | --- |
-| Windows x64 | [cadennce.exe](https://github.com/SiddheshCodes4554/Cadennce/releases/latest/download/cadennce.exe) | Run the portable executable. Requires Microsoft Edge WebView2. |
+| Windows x64 | [Cadennce-Setup.exe](https://github.com/SiddheshCodes4554/Cadennce/releases/latest/download/Cadennce-Setup.exe) | Install for your account, then open Cadennce from Start. A desktop shortcut is optional. |
+| Windows portable | [cadennce.exe](https://github.com/SiddheshCodes4554/Cadennce/releases/latest/download/cadennce.exe) | Run the portable executable. Requires Microsoft Edge WebView2. |
 | macOS (Apple Silicon & Intel) | [cadennce.dmg](https://github.com/SiddheshCodes4554/Cadennce/releases/latest/download/cadennce.dmg) | Open the disk image and drag **Cadennce** to Applications. Supports Spotify and Apple Music. |
 | Debian / Ubuntu · experimental | [cadennce.deb](https://github.com/SiddheshCodes4554/Cadennce/releases/latest/download/cadennce.deb) | From the download folder, run `sudo apt install ./cadennce.deb`, then open Cadennce from the app menu. |
 
@@ -39,6 +40,14 @@ Keep listening in Spotify, VLC, or a browser. Cadennce follows the track your pl
 Want to try the visuals without playing music? Choose **Dev Simulator** in playback settings. The screenshots on this page use the built-in sample tracks.
 
 > **Linux preview** needs WebKitGTK 4.1 (2.44 or newer) and a PulseAudio or PipeWire Pulse server for volume. The package and adapter have been checked with simulated devices. Live Linux playback still needs desktop testing. The floating overlay is Windows-only.
+
+### Updating Cadennce
+
+Starting with **0.2.0**, open **Settings → Playback & lyrics → App updates** to check for a newer stable release. Select **Update and restart** when you're ready. Cadennce also checks on launch and every six hours. Turn off automatic checks in the same panel to check manually.
+
+If you're on 0.1.0, switch to an updater-enabled build once. On Windows, close the portable copy and run **Cadennce-Setup.exe** once. Setup installs to `%LOCALAPPDATA%\Programs\Cadennce`. Launch from Start to update the installed copy. Remove it through **Settings → Apps → Installed apps** without deleting your preferences. On Mac, run the app from a writable Applications folder outside the disk image. Debian and Ubuntu will ask for administrator approval through PolicyKit. Updates leave your settings and lyrics cache in place.
+
+Cadennce checks the download size and SHA-256 against GitHub's release metadata before installation. This relies on the GitHub repository and HTTPS. There is no separate publisher signature check.
 
 ## Lyrics Studio
 
@@ -87,10 +96,10 @@ The browser preview uses the simulator. Run `npm run typecheck` and `npm test` b
 
 ```sh
 npm run tauri dev
-npm run tauri build -- --no-bundle
+npm run build:setup
 ```
 
-The portable app is written to `src-tauri/target/release/cadennce.exe`.
+The setup build also needs PowerShell 7 and the Windows .NET Framework 4.x compiler. It tests installation, repair and removal in an isolated directory. The installer is written to `src-tauri/target/release/bundle/setup/Cadennce-Setup.exe`. The portable app is written to `src-tauri/target/release/cadennce.exe`.
 
 **macOS** needs Xcode Command Line Tools and stable Rust (`aarch64-apple-darwin` and `x86_64-apple-darwin` targets for universal builds).
 
@@ -108,6 +117,12 @@ npm run build:linux
 ```
 
 The Debian package is written to `src-tauri/target/release/bundle/deb/`.
+
+### Publishing an update
+
+1. Set the same higher version in `package.json`, `src-tauri/Cargo.toml` and `src-tauri/tauri.conf.json`. Refresh both lockfiles and commit the changes.
+2. Push a new matching tag such as `v0.2.1`. Release Builds tests the tagged code and prepares a GitHub draft with `Cadennce-Setup.exe`, `cadennce.exe`, `cadennce.dmg` and `cadennce.deb`.
+3. Review and test all four packages. Publish the draft as the latest stable release. Ordinary commits, drafts and prereleases don't trigger an update. Keep the filenames unchanged and use a new version for each release.
 
 </details>
 

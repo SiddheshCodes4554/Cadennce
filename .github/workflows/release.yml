@@ -2,56 +2,102 @@ name: Release Builds
 
 on:
   push:
-    tags:
-      - "v*"
+    tags: ["v*"]
   workflow_dispatch:
     inputs:
       tag:
-        description: "Release tag to attach builds to"
+        description: Existing release tag (vX.Y.Z)
         required: true
-        default: "v0.1.0"
 
 permissions:
-  contents: write
+  contents: read
+
+env:
+  TAG: ${{ inputs.tag || github.ref_name }}
 
 jobs:
-  build-macos:
-    name: Build macOS (Universal .dmg)
-    runs-on: macos-latest
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: windows-latest
+            asset: cadennce.exe
+          - runner: ubuntu-latest
+            asset: cadennce.deb
+          - runner: macos-latest
+            asset: cadennce.dmg
+    runs-on: ${{ matrix.runner }}
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: refs/tags/${{ inputs.tag || github.ref_name }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
-
-      - name: Setup Rust (Universal macOS)
-        uses: dtolnay/rust-toolchain@stable
+      - name: Check the tag against all desktop versions
+        shell: bash
+        run: |
+          node <<'JS'
+          const version = require('./package.json').version;
+          const rust = require('fs').readFileSync('src-tauri/Cargo.toml','utf8').match(/^version = "([^"]+)"/m)[1];
+          if (!/^\d+\.\d+\.\d+$/.test(version) || process.env.TAG !== 'v' + version ||
+              version !== require('./src-tauri/tauri.conf.json').version || version !== rust)
+            throw Error('Tag and package versions must match');
+          JS
+      - run: npm ci
+      - run: npm test
+      - uses: dtolnay/rust-toolchain@stable
+        if: runner.os == 'macOS'
         with:
           targets: aarch64-apple-darwin,x86_64-apple-darwin
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Run typecheck and tests
+      - name: Build universal macOS app
+        if: runner.os == 'macOS'
         run: |
-          npm run typecheck
-          npm test
-
-      - name: Build macOS universal .dmg
-        run: npm run tauri build -- --target universal-apple-darwin --bundles dmg
-
-      - name: Stage macOS release asset
+          npm run tauri build -- --target universal-apple-darwin --bundles dmg
+          cp src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg cadennce.dmg
+      - name: Build and test Windows setup and portable app
+        if: runner.os == 'Windows'
         run: |
-          DMG_PATH=$(find src-tauri/target/universal-apple-darwin/release/bundle/dmg -maxdepth 1 -name "*.dmg" | head -n 1)
-          test -n "$DMG_PATH"
-          cp "$DMG_PATH" cadennce.dmg
+          cargo test --locked --manifest-path src-tauri/Cargo.toml --lib
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          npm run build:setup
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Copy-Item src-tauri/target/release/cadennce.exe cadennce.exe
+      - uses: actions/upload-artifact@v4
+        if: runner.os == 'Windows'
+        with:
+          name: windows-setup
+          path: src-tauri/target/release/bundle/setup/Cadennce-Setup.exe
+          if-no-files-found: error
+      - name: Build Debian package
+        if: runner.os == 'Linux'
+        run: |
+          python3 -B -m unittest discover -s linux
+          npm run build:linux
+          cp src-tauri/target/release/bundle/deb/*.deb cadennce.deb
+          dpkg-deb --info cadennce.deb
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.asset }}
+          path: ${{ matrix.asset }}
+          if-no-files-found: error
 
-      - name: Upload cadennce.dmg to GitHub Release
+  draft:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          merge-multiple: true
+      - name: Prepare complete release for review
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ inputs.tag || github.ref_name }}
-        run: gh release upload "$TAG" cadennce.dmg --clobber
+          GH_REPO: ${{ github.repository }}
+        run: |
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || exit 1
+          gh release create "$TAG" --verify-tag --draft --generate-notes Cadennce-Setup.exe cadennce.exe cadennce.deb cadennce.dmg

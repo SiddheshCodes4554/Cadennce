@@ -4,6 +4,7 @@ pub mod music;
 pub mod settings;
 mod translation;
 mod volume;
+mod updates;
 pub mod windows;
 
 use cache::CacheDb;
@@ -78,6 +79,8 @@ pub fn run() {
                 .build(),
         )
         .setup(|app| {
+            #[cfg(windows)]
+            updates::refresh_installed_version();
             let app_data = app
                 .path()
                 .app_data_dir()
@@ -133,6 +136,8 @@ pub fn run() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            updates::check_update,
+            updates::install_update,
             volume::output_volume,
             commands::get_app_info,
             commands::health_check,
