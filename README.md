@@ -51,6 +51,26 @@ Setup installs to `%LOCALAPPDATA%\Programs\Cadennce` for your account. Use the S
 <details>
 <summary><strong>macOS · Choose the installer or disk image</strong></summary>
 
+### If your Mac says “Apple could not verify”
+
+Cadennce v0.2.0 has no Apple Developer ID signature or notarization. Both Mac downloads can trigger this warning. It means Apple couldn't verify the software. It doesn't establish whether the file is safe.
+
+1. Choose **Done**. Confirm that you downloaded the file from the [official v0.2.0 release](https://github.com/SiddheshCodes4554/Cadennce/releases/tag/v0.2.0).
+2. In Terminal, run `shasum -a 256 ~/Downloads/Cadennce-Setup.pkg` or `shasum -a 256 ~/Downloads/cadennce.dmg`. Compare the entire result with the matching entry in [SHA256SUMS](https://github.com/SiddheshCodes4554/Cadennce/releases/download/v0.2.0/SHA256SUMS). A match confirms the file is unchanged, not that it is safe.
+3. **Stop** if the checksum differs, the file is reported as damaged, a scanner identifies malware, or you're unsure about the source. Otherwise, if you trust the download and accept the risk, Apple's [illustrated guide](https://support.apple.com/en-us/102445) explains the **Open Anyway** option for this file in **System Settings → Privacy & Security**. Leave Gatekeeper enabled.
+
+```mermaid
+flowchart TD
+  A[Mac cannot verify the download] --> B[Choose Done and verify the source and checksum]
+  B --> C{File matches and you trust it?}
+  C -->|No or unsure| D[Stop installation]
+  C -->|Yes| E{Damage or malware alert?}
+  E -->|Yes| D
+  E -->|No| F[Review Apple's instructions for this file]
+```
+
+### Install Cadennce
+
 Quit Cadennce. Open **Cadennce-Setup.pkg** and follow the installer. In Finder, choose **Go → Home → Applications** to open Cadennce. The package targets `~/Applications` so updates can replace the app in place.
 
 Prefer the disk image? Open **cadennce.dmg**, drag Cadennce to a writable Applications folder and eject the image before launching. Keep one copy to avoid opening an older version. To uninstall, quit and move the app to Trash.
