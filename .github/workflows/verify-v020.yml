@@ -1,0 +1,103 @@
+name: Verify Cadennce v0.2.0 draft
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [.github/workflows/verify-v020.yml]
+
+permissions: {}
+concurrency: verify-cadennce-v020
+
+jobs:
+  scan:
+    if: github.repository == 'SiddheshCodes4554/Cadennce' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - name: Retrieve the original five build artifacts and verify their archive hashes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          repo="repos/$GITHUB_REPOSITORY"
+          sha=b8393a144a083e7b37b4c093c76f411a5a81eeba
+          test "$(gh api "$repo/git/ref/tags/v0.2.0" --jq .object.sha)" = "$sha"
+          gh api "$repo/actions/runs/49156133335" | jq -e --arg sha "$sha" '.head_sha == $sha and .head_branch == "v0.2.0" and .conclusion == "success"'
+          mkdir files
+          while read -r id digest file; do
+            gh api "$repo/actions/artifacts/$id/zip" > artifact.zip
+            echo "$digest  artifact.zip" | sha256sum --check -
+            test "$(unzip -Z1 artifact.zip)" = "$file"
+            unzip -p artifact.zip "$file" > "files/$file"
+            test -s "files/$file"
+          done <<'ARTIFACTS'
+          16693814480 f6c0ed5557d4287a3e6b01a76245dd4da3ac2ced5ac50ce6d3c71256e92a0676 Cadennce-Setup.exe
+          16693731749 846dac28b205a4e2cbf83eade2034f2cafff88b6c128393e35038b2a065efc6b cadennce.deb
+          16693564732 78727c0af88b81c6e3fdd2532952974a6857960a7170ef697bc26df408d74ed8 cadennce.exe
+          16693034408 886233a8c353f032fb65457713b42ad70ddd09fe1a22453d4a59215123560b75 Cadennce-Setup.pkg
+          16692939764 aa29de3b053f2b9ecc75e80ee6db0dd0b8bb19a988a6bc00727dcf09bf4257bd cadennce.dmg
+          ARTIFACTS
+          cd files
+          sha256sum * > ../SHA256SUMS
+      - name: Scan without executing any installer
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clamav
+          sudo systemctl stop clamav-freshclam
+          sudo freshclam
+          clamscan --alert-exceeds-max=yes --max-filesize=250M --max-scansize=750M files/*
+          (cd files && sha256sum -c ../SHA256SUMS)
+          jq -n --arg engine "$(clamscan --version)" --arg run "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" \
+            '{engine:$engine, verificationRun:$run, buildRun:49156133335, result:"No threats reported by this scan", publisherSigning:"Not verified by this scan"}' > scan.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: verification
+          path: |
+            SHA256SUMS
+            scan.json
+          if-no-files-found: error
+
+  attach:
+    needs: scan
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      attestations: write
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: verification
+      - name: Require a matching unpublished draft
+        id: draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          repo="repos/$GITHUB_REPOSITORY"
+          id=$(gh api "$repo/releases" | jq -er '[.[]|select(.draft and .tag_name=="v0.2.0")]|if length==1 then .[0].id else error("No unique v0.2.0 draft") end')
+          echo "id=$id" >> "$GITHUB_OUTPUT"
+          gh api "$repo/releases/$id" > draft.json
+          python3 - <<'PY'
+          import json, pathlib
+          assets = json.load(open("draft.json"))["assets"]
+          expected = {name: "sha256:" + digest for digest, name in
+                      (line.split() for line in pathlib.Path("SHA256SUMS").read_text().splitlines())}
+          actual = {a["name"]: a["digest"] for a in assets if a["state"] == "uploaded"}
+          if len(expected) != 5 or len(assets) != 5 or actual != expected:
+              raise SystemExit("Draft contents differ from scanned build outputs")
+          PY
+      - name: Attest the scan result separately from build provenance
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6
+        with:
+          subject-checksums: SHA256SUMS
+          predicate-type: https://github.com/SiddheshCodes4554/Cadennce/scan/v1
+          predicate-path: scan.json
+      - name: Attach the verification files without replacing or publishing the installers
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_ID: ${{ steps.draft.outputs.id }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID" | jq -e '.draft and .tag_name=="v0.2.0"'
+          gh release upload v0.2.0 SHA256SUMS scan.json -R "$GITHUB_REPOSITORY"

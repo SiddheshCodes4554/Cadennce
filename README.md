@@ -86,6 +86,10 @@ In **0.2.0 and later**, open **Settings → Playback & lyrics → App updates** 
 - Windows and macOS need a writable app folder. On Linux, approve the system installation prompt.
 - Cadennce verifies file size and SHA-256 against GitHub release metadata over HTTPS. It does not independently verify a publisher signature.
 
+### Checking an installer
+
+Use the [official releases](https://github.com/SiddheshCodes4554/Cadennce/releases). If a scanner reports a threat, stop and keep the file quarantined. An unfamiliar publisher warning alone does not identify a specific threat. Check the [download verification guide](docs/release-verification.md) for checksums, GitHub attestations and reporting instructions. Older releases may lack these checks.
+
 ## Lyrics Studio
 
 Compare six styles on the same passage in **Gallery**. Open **Lyrics Studio** to replay a tricky phrase, adjust the type and motion, and see how the words fit a different frame.
@@ -144,7 +148,7 @@ The setup build also needs PowerShell 7 and the Windows .NET Framework 4.x compi
 npm run build:macos
 ```
 
-The build uses Python 3, `pkgbuild` and `productbuild`. Find `pkg/Cadennce-Setup.pkg` and the disk image under `src-tauri/target/universal-apple-darwin/release/bundle/`. The updater still uses the disk image. Signing and notarization require separate configuration.
+The build uses Python 3, `pkgbuild` and `productbuild`. Find `pkg/Cadennce-Setup.pkg` and the disk image under `src-tauri/target/universal-apple-darwin/release/bundle/`. The updater still uses the disk image. See [release signing](docs/release-verification.md) for the Windows and macOS credentials.
 
 **Linux** needs Python 3.9+ to package the app. Install the resulting package with apt to resolve the desktop dependencies.
 

@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Existing release tag (vX.Y.Z)
+        description: Existing release tag (vX.Y.Z). Select the same tag under Use workflow from.
         required: true
 
 permissions:
@@ -17,6 +17,10 @@ env:
 
 jobs:
   build:
+    permissions:
+      contents: read
+      id-token: write
+    environment: ${{ matrix.runner == 'windows-latest' && 'windows-release' || matrix.runner == 'macos-latest' && 'macos-release' || 'linux-release' }}
     strategy:
       fail-fast: false
       matrix:
@@ -29,9 +33,13 @@ jobs:
             asset: cadennce.dmg
     runs-on: ${{ matrix.runner }}
     steps:
+      - name: Require the tagged source and workflow to match
+        shell: bash
+        run: |
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ && "$GITHUB_REF" == "refs/tags/$TAG" ]] || exit 1
       - uses: actions/checkout@v4
         with:
-          ref: refs/tags/${{ inputs.tag || github.ref_name }}
+          ref: ${{ github.sha }}
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -53,10 +61,27 @@ jobs:
         if: runner.os == 'macOS'
         with:
           targets: aarch64-apple-darwin,x86_64-apple-darwin
+      - name: Import Developer ID Application and Installer identities
+        if: runner.os == 'macOS' && vars.MACOS_SIGNING == 'true'
+        uses: apple-actions/import-codesign-certs@63fff01cd422d4b7b855d40ca1e9d34d2de9427d # v3
+        with:
+          p12-file-base64: ${{ secrets.APPLE_CERTIFICATES_P12 }}
+          p12-password: ${{ secrets.APPLE_CERTIFICATES_PASSWORD }}
       - name: Build universal macOS app
         if: runner.os == 'macOS'
+        env:
+          APPLE_SIGNING_IDENTITY: ${{ vars.MACOS_SIGNING == 'true' && vars.APPLE_SIGNING_IDENTITY || '' }}
+          INSTALLER_IDENTITY: ${{ vars.APPLE_INSTALLER_IDENTITY }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+          APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
         run: |
-          npm run build:macos
+          if [[ "${{ vars.MACOS_SIGNING == 'true' }}" == true ]]; then
+            bash macos/signed-build.sh
+          else
+            unset APPLE_SIGNING_IDENTITY APPLE_ID APPLE_PASSWORD APPLE_TEAM_ID
+            npm run build:macos
+          fi
           cp src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg cadennce.dmg
           installer -pkg src-tauri/target/universal-apple-darwin/release/bundle/pkg/Cadennce-Setup.pkg -target CurrentUserHomeDirectory
           test -w "$HOME/Applications/Cadennce.app"
@@ -72,8 +97,52 @@ jobs:
         run: |
           cargo test --locked --manifest-path src-tauri/Cargo.toml --lib
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          npm run build:setup
+          npm run tauri build -- --no-bundle
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          if ('${{ vars.WINDOWS_SIGNING == 'true' }}' -eq 'true') {
+            ./src-tauri/installer/build.ps1 -Stage Payload
+          } else {
+            ./src-tauri/installer/build.ps1 -Test
+          }
+      - uses: azure/login@7184910d9eb2b1c5e48f7073824a90609bb9b6d6 # v2
+        if: runner.os == 'Windows' && vars.WINDOWS_SIGNING == 'true'
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - uses: azure/artifact-signing-action@c7ab2a863ab5f9a846ddb8265964877ef296ee82 # v2.0.0
+        if: runner.os == 'Windows' && vars.WINDOWS_SIGNING == 'true'
+        with:
+          endpoint: ${{ vars.SIGNING_ENDPOINT }}
+          signing-account-name: ${{ vars.SIGNING_ACCOUNT }}
+          certificate-profile-name: ${{ vars.SIGNING_PROFILE }}
+          files: |
+            ${{ github.workspace }}/src-tauri/target/release/cadennce.exe
+            ${{ github.workspace }}/src-tauri/target/release/bundle/setup/Uninstall.exe
+          file-digest: SHA256
+          timestamp-rfc3161: http://timestamp.acs.microsoft.com
+          timestamp-digest: SHA256
+      - name: Embed verified Windows executables
+        if: runner.os == 'Windows' && vars.WINDOWS_SIGNING == 'true'
+        run: ./src-tauri/installer/build.ps1 -Test -Stage SignedSetup
+      - uses: azure/artifact-signing-action@c7ab2a863ab5f9a846ddb8265964877ef296ee82 # v2.0.0
+        if: runner.os == 'Windows' && vars.WINDOWS_SIGNING == 'true'
+        with:
+          endpoint: ${{ vars.SIGNING_ENDPOINT }}
+          signing-account-name: ${{ vars.SIGNING_ACCOUNT }}
+          certificate-profile-name: ${{ vars.SIGNING_PROFILE }}
+          files: |
+            ${{ github.workspace }}/src-tauri/target/release/bundle/setup/Cadennce-Setup.exe
+          file-digest: SHA256
+          timestamp-rfc3161: http://timestamp.acs.microsoft.com
+          timestamp-digest: SHA256
+      - name: Verify Windows installer and stage portable app
+        if: runner.os == 'Windows'
+        run: |
+          if ('${{ vars.WINDOWS_SIGNING == 'true' }}' -eq 'true') {
+            $sig = Get-AuthenticodeSignature src-tauri/target/release/bundle/setup/Cadennce-Setup.exe
+            if ($sig.Status -ne 'Valid' -or !$sig.TimeStamperCertificate) { throw 'Invalid setup signature' }
+          }
           Copy-Item src-tauri/target/release/cadennce.exe cadennce.exe
       - uses: actions/upload-artifact@v4
         if: runner.os == 'Windows'
@@ -95,10 +164,27 @@ jobs:
           test -s /usr/share/cadennce/updates.py
           sudo apt-get remove -y cadennce
           test ! -e /usr/bin/cadennce
+      - name: Record verified signing state
+        shell: bash
+        env:
+          WIN_SIGNED: ${{ vars.WINDOWS_SIGNING == 'true' }}
+          MAC_SIGNED: ${{ vars.MACOS_SIGNING == 'true' }}
+        run: |
+          case "$RUNNER_OS" in
+            Windows)
+              echo 'Windows: unsigned test builds.' > Windows.txt
+              if [[ "$WIN_SIGNED" == true ]]; then echo 'Windows: Authenticode signed and timestamped.' > Windows.txt; fi ;;
+            macOS)
+              echo 'macOS: test builds without verified Developer ID notarization.' > macOS.txt
+              if [[ "$MAC_SIGNED" == true ]]; then echo 'macOS: Developer ID signed and notarized by Apple.' > macOS.txt; fi ;;
+            Linux) echo 'Linux: standalone Debian package with GitHub build provenance.' > Linux.txt ;;
+          esac
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.asset }}
-          path: ${{ matrix.asset }}
+          path: |
+            ${{ matrix.asset }}
+            ${{ runner.os }}.txt
           if-no-files-found: error
 
   draft:
@@ -106,14 +192,35 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      id-token: write
+      attestations: write
     steps:
       - uses: actions/download-artifact@v4
         with:
           merge-multiple: true
+      - name: Check the release files and scan for known threats
+        run: |
+          sha256sum Cadennce-Setup.exe cadennce.exe cadennce.deb Cadennce-Setup.pkg cadennce.dmg > SHA256SUMS
+          sudo apt-get update
+          sudo apt-get install -y clamav
+          sudo systemctl stop clamav-freshclam
+          sudo freshclam
+          clamscan --infected --alert-exceeds-max=yes --max-filesize=250M --max-scansize=750M Cadennce-Setup.exe cadennce.exe cadennce.deb Cadennce-Setup.pkg cadennce.dmg
+          sha256sum --check SHA256SUMS
+      - name: Attest release files with GitHub Actions
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4
+        with:
+          subject-checksums: SHA256SUMS
       - name: Prepare complete release for review
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
           [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || exit 1
-          gh release create "$TAG" --verify-tag --draft --generate-notes Cadennce-Setup.exe cadennce.exe cadennce.deb Cadennce-Setup.pkg cadennce.dmg
+          printf '## Download verification\n\n' > notes.md
+          for platform in Windows macOS Linux; do
+            test -s "$platform.txt"
+            printf -- '- %s\n' "$(cat "$platform.txt")" >> notes.md
+          done
+          printf '\n[Verify your download](https://github.com/%s/blob/%s/docs/release-verification.md)\n' "$GH_REPO" "$TAG" >> notes.md
+          gh release create "$TAG" --verify-tag --draft --notes-file notes.md --generate-notes Cadennce-Setup.exe cadennce.exe cadennce.deb Cadennce-Setup.pkg cadennce.dmg SHA256SUMS
