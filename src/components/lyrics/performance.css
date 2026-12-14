@@ -96,3 +96,69 @@
 .listening-scene:has([data-style=editorial-print],[data-style=floating-glass]) .listening-backdrop {opacity:.1}
 .listening-immersive:has([data-style=editorial-print],[data-style=floating-glass]) .listening-backdrop {opacity:.15}
 @media (prefers-reduced-motion:reduce) { .build span {transform:none} }
+
+/* Line cues share a fixed frame. The playback clock drives every transform. */
+.line-art {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  justify-items: center;
+}
+.line-phrase {
+  margin: 0;
+  width: 92%;
+  line-height: 1.35;
+  text-align: var(--align);
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  font-size: min(6cqi, var(--measure));
+  opacity: calc(1 - .32 * var(--e));
+}
+[data-style=kinetic-editorial] .line-phrase {
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: -.035em;
+  transform: translateX(calc(var(--side) * var(--e) * 4%)) skewX(calc(var(--side) * var(--e) * -6deg)) scaleX(calc(1 - .12 * var(--e)));
+  color: color-mix(in srgb, currentColor, var(--tone) calc(60% * var(--e)));
+}
+[data-style=floating-glass] .line-phrase {
+  font: italic 400 min(6cqi, var(--measure))/1.35 Georgia, serif;
+  transform: translateY(calc((var(--e) - var(--p)) * 5%)) scale(calc(.98 + .02 * var(--p) - .08 * var(--e)));
+  filter: blur(calc(var(--e) * .045em));
+}
+[data-style=typographic-architecture] .line-phrase {
+  font-weight: 800;
+  transform-origin: center bottom;
+  transform: rotateX(calc(42deg * var(--e))) scaleY(calc(1 - .16 * var(--e)));
+  text-shadow: .018em .03em #aa714b, .045em .065em #723627, .06em .09em #402720;
+}
+[data-style=editorial-print] .line-phrase {
+  font-family: Georgia, serif;
+  font-style: italic;
+  transform: translateY(calc(-6% * var(--e)));
+  text-shadow: calc(.07em * var(--e)) calc(.04em * var(--e)) 0 color-mix(in srgb, var(--tone) calc(60% * var(--e)), transparent);
+}
+[data-style=liquid-chrome] .line-phrase {
+  font-weight: 800;
+  font-style: italic;
+  padding-inline: .12em;
+  background: linear-gradient(155deg, #a7b0cc 22%, #fff 40%, #b0c6dc 48%, #e4d7ff 53%, #fff 61%, #acb9d5 78%)
+    50% calc(100% * var(--p)) / 100% 260%;
+  background-clip: text;
+  color: transparent;
+  transform: scaleX(calc(1 - .09 * var(--e))) skewX(calc(-5deg * var(--e)));
+}
+[data-style=projection-dreams] .line-phrase {
+  font-family: var(--font-mono);
+  transform: rotateY(calc(var(--side) * var(--e) * 16deg)) scale(calc(1 - .08 * var(--e)));
+  text-shadow: 0 0 calc(.07em + .18em * var(--e)) #ffbe8c;
+  filter: blur(calc(.065em * var(--e)));
+}
+[data-compact] .line-phrase {
+  filter: none;
+  color: white;
+  background: none;
+  text-shadow: 0 1px 4px #000, 0 0 10px #000;
+}
+@media (prefers-reduced-motion: reduce) {
+  .line-art .line-phrase { transform: none; filter: none; opacity: 1 }
+}
