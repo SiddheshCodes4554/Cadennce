@@ -2,6 +2,7 @@ import React from "react";
 import ReactDOM from "react-dom/client";
 import App from "./App";
 import { OverlayApp } from "./overlay/OverlayApp";
+import { WallpaperApp } from "./overlay/Wallpaper";
 import "./index.css";
 import "./listening-ui.css";
 import "./workspace.css";
@@ -13,6 +14,7 @@ const isOverlayWindow =
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
-    {isOverlayWindow ? <OverlayApp /> : <App />}
+    {new URLSearchParams(location.search).get("window") === "wallpaper"
+      ? <WallpaperApp /> : isOverlayWindow ? <OverlayApp /> : <App />}
   </React.StrictMode>
 );

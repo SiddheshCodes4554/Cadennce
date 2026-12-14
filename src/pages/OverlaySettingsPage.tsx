@@ -4,6 +4,7 @@ import { useSettingsStore } from "@/stores/settingsStore";
 import { selectDisplayedLyrics, selectEnglishDisplayMode, usePlayerStore } from "@/stores/playerStore";
 import { listeningColors } from "@/components/lyrics/ListeningBackdrop";
 import { LyricStage } from "@/components/lyrics/LyricStage";
+import { WallpaperPanel } from "@/overlay/Wallpaper";
 import { ANIMATION_STYLE_META } from "@/components/lyrics/types";
 import {
   fetchMonitors,
@@ -52,7 +53,7 @@ export const OverlaySettingsPage: React.FC = () => {
         <div className="workspace-heading">
           <div>
             <h1 className="text-3xl font-editorial tracking-tight text-[var(--cad-text)] mt-1">
-              Desktop Overlay
+              Desktop Overlay & Wallpaper
             </h1>
             <p className="text-sm text-[var(--cad-muted)] mt-1">
               Preview the overlay and configure its size, placement, and interaction.
@@ -71,6 +72,8 @@ export const OverlaySettingsPage: React.FC = () => {
           </button>
         </div>
 
+        <WallpaperPanel track={track} lyrics={lyrics} languageMode={languageMode}
+          positionMs={positionMs} status={playing ? "playing" : "paused"} />
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           {/* Realistic Windows Desktop Preview + Global Shortcuts */}
           <div className="lg:col-span-7 space-y-5">

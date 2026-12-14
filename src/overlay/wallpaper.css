@@ -1,0 +1,49 @@
+.wall-screen {position:fixed;inset:0;pointer-events:none}
+.horizon {
+  position:relative; isolation:isolate; width:100%; height:100%; overflow:hidden;
+  container-type:size; color:white; background:#090b1e;
+  --sun:color-mix(in srgb,var(--track-accent,#ffa471) 53%, #ff9263);
+  --dusk:color-mix(in srgb,var(--track-secondary,#b294f7) 48%, #624288);
+}
+.h-sky {position:absolute; inset:0; background:
+  radial-gradient(ellipse 55% 34% at 51% 75%,var(--sun),transparent 96%),
+  linear-gradient(#07091c,#181836 34%,var(--dusk) 65%,var(--sun))}
+.h-sky::before,.h-sky::after {content:"";position:absolute}
+.h-sky::before {inset:-10%;background:radial-gradient(ellipse 38% 42% at 24% 65%,var(--dusk),transparent);
+  animation:sky-drift 24s ease-in-out infinite alternate}
+.h-sky::after {width:15cqmin;aspect-ratio:1;left:52%;top:74%;border-radius:50%;
+  transform:translate(-50%,-50%);background:linear-gradient(#fffae6,var(--sun));
+  box-shadow:0 0 6cqw 1cqw var(--sun),0 0 0 1.7cqmin #fff1,0 0 0 4cqmin #fff1;
+  animation:sunrise 32s ease-in-out infinite alternate}
+.h-land {position:absolute;inset:0;width:100%;height:100%}
+.h-copy {position:absolute;left:15%;right:13%;top:37%;transform:translateY(-50%);text-align:center;
+  text-shadow:0 .2cqw 1.5cqw #120d28aa}
+.h-copy p {font-family:Georgia,serif;line-height:1.28;letter-spacing:-.025em;text-wrap:balance;
+  overflow-wrap:anywhere;margin:0;animation:lyric-rise .46s ease-out}
+.h-copy small {font-size:1.6cqw;display:block;margin-top:1cqw;color:#fffe;text-wrap:balance}
+.h-copy span {transition:color .18s,text-shadow .18s}
+.h-copy [data-lit=true] {color:#ffe7ba;text-shadow:0 0 1.6cqw var(--sun)}
+.horizon footer {position:absolute;top:84%;left:50%;transform:translateX(-50%);display:flex;align-items:center;
+  gap:1cqw;color:#d8d7e1;font-size:1cqw;line-height:1.5}
+.horizon footer img {width:4cqw;aspect-ratio:1;object-fit:cover;border-radius:.5cqw}
+.horizon footer>div {min-width:13cqw;max-width:33cqw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.horizon footer strong {color:white;font-size:1.22cqw}
+.h-time {height:.15cqw;background:#fff3;margin-top:.45cqw}
+.h-time div {height:100%;background:var(--sun);transform-origin:left}
+@keyframes sky-drift {to{transform:translateX(16%)}}
+@keyframes sunrise {to{transform:translate(-50%,-65%)}}
+@keyframes lyric-rise {from{opacity:0;transform:translateY(1cqw)}}
+.horizon:not([data-playing=true]) .h-sky::before,.horizon:not([data-playing=true]) .h-sky::after {animation-play-state:paused}
+@media (prefers-reduced-motion:reduce) {
+  .horizon .h-sky::before,.horizon .h-sky::after,.h-copy p {animation:none}
+}
+.wall-panel {display:grid;grid-template-columns: minmax(0, 1.35fr) 1fr;align-items:center;gap:3%;
+  margin:0 0 32px;border-bottom:1px solid #8884;padding-bottom:28px}
+.wall-preview {aspect-ratio:16/9;overflow:hidden;border-radius:16px}
+.wall-panel h2 {font:normal 2rem Georgia,serif}
+.wall-panel>div+div p,.wall-panel>div+div small {display:block;color:var(--cad-muted);font-size:14px;margin:10px 0}
+.wall-panel>div+div small {font-size:12px}
+.wall-panel button {background:var(--cad-accent);color:var(--cad-ink);border-radius:30px;cursor:pointer;
+  font-weight:600;font-size:14px;padding:11px 20px;margin-top:8px}
+.wall-panel button:disabled {opacity:.6}
+@media(max-width:850px){.wall-panel{grid-template-columns:1fr;gap:18px}}

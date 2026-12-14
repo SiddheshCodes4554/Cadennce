@@ -1,0 +1,5 @@
+{
+  "identifier": "wallpaper",
+  "windows": ["wallpaper"],
+  "permissions": ["core:event:default"]
+}

@@ -4,6 +4,7 @@ pub mod music;
 pub mod settings;
 mod translation;
 mod volume;
+mod wallpaper;
 mod updates;
 pub mod windows;
 
@@ -135,7 +136,15 @@ pub fn run() {
             app.manage(overlay_state);
             Ok(())
         })
+        .on_window_event(|window, event| {
+            if window.label() == "main" && matches!(event, tauri::WindowEvent::Destroyed) {
+                if let Some(wall) = window.app_handle().get_webview_window("wallpaper") {
+                    let _ = wall.destroy();
+                }
+            }
+        })
         .invoke_handler(tauri::generate_handler![
+            wallpaper::wallpaper,
             updates::check_update,
             updates::install_update,
             volume::output_volume,
