@@ -62,7 +62,7 @@ export const LyricStage: React.FC<LyricStageProps> = ({
     );
   }
 
-  if (lyrics.timingPrecision === "unsynchronized") {
+  if (lyrics.timingPrecision === "unsynchronized" && config.timingMode !== "word") {
     return <div className="listening-sheet" data-style={styleId} data-compact={compact || undefined}>
       {(compact ? lyrics.lines.slice(0, 2) : lyrics.lines).map(line => (
         <div key={line.id}>
@@ -146,7 +146,7 @@ export const LyricStage: React.FC<LyricStageProps> = ({
               : "justify-center"
           }`}
         >
-          {translation.words.length === 0 || translation.words.some(w => w.isEstimated) ? (
+          {config.timingMode === "line" || translation.words.length === 0 || translation.words.some(w => w.isEstimated) ? (
             <p lang={translation.language} dir="auto" className="text-sm sm:text-base opacity-90">
               {translation.text}
               {translation.machineTranslated && <span className="ml-2 text-xs text-[var(--cad-muted)]">· Google Translate</span>}

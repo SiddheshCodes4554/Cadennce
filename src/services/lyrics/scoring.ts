@@ -41,7 +41,10 @@ export function scoreCandidate(candidate: Candidate, query: LyricsQuery): Scored
     if (query.durationMs && quality !== "estimated" && lastStart > query.durationMs + 4000) return reject("Lyrics run beyond the recording");
     if (candidate.requestMatched && (quality === "estimated" || vocalLines.length < 2)) return reject("Unverified recording and insufficient timed lyrics");
     const coverage = query.durationMs && quality !== "estimated" ? Math.min(1, lastStart / query.durationMs) : undefined;
+    // Reward actual coverage, not a provider claiming word timing on a single line.
+    const timedLines = vocalLines.filter(line => line.words.some(word => !word.isEstimated));
     Object.assign(breakdown, {
+      wordCoverage: 14 * timedLines.length / vocalLines.length,
       title: 38, artist: fold(query.artist) === fold(candidate.artist) ? 26 : 16,
       album: query.album && fold(query.album) === fold(candidate.album) ? 12 : 0,
       duration: delta === undefined ? 0 : Math.max(0, 15 - delta / 500),
@@ -57,7 +60,33 @@ export function scoreCandidate(candidate: Candidate, query: LyricsQuery): Scored
 
 export function rankCandidates(candidates: Candidate[], query: LyricsQuery): ScoredCandidate[] {
   const seen = new Set<string>();
-  return candidates.map(candidate => scoreCandidate(candidate, query))
+  const scored = candidates.map(candidate => scoreCandidate(candidate, query));
+  // A request-only result can earn back its metadata penalty by matching
+  // independent lyric text at multiple points in the same recording.
+  const confirmed = scored.filter(item => item.timeline && !item.metadata.requestMatched && item.quality === "line");
+  const normalize = (text: string) => text.normalize("NFKC").toLowerCase().replace(/[\s\p{P}]/gu, "");
+  for (const item of scored) {
+    if (!item.timeline || !item.metadata.requestMatched || !["word", "syllable"].includes(item.quality ?? "")) continue;
+    const cues = item.timeline.lines.filter(line => !line.background && !line.isInstrumental);
+    if (cues.length < 3) continue;
+    const matches = confirmed.some(other => {
+      const lines = other.timeline!.lines.filter(line => !line.background && !line.isInstrumental);
+      let i = 0, count = 0;
+      for (const cue of cues) {
+        while (i < lines.length && lines[i].startTime < cue.startTime - 1500) i++;
+        const text = normalize(cue.text);
+        for (let j=i; text && j<lines.length && lines[j].startTime<=cue.startTime+1500; j++) {
+          if (normalize(lines[j].text) === text) { count++; i=j+1; break; }
+        }
+      }
+      return count >= 3 && count >= Math.max(lines.length, cues.length)*.7;
+    });
+    if (matches) {
+      item.breakdown.corroboration = 25;
+      item.score += 25;
+    }
+  }
+  return scored
     .sort((a, b) => b.score - a.score || a.metadata.provider.localeCompare(b.metadata.provider))
     .map(candidate => {
       if (!candidate.timeline) return candidate;

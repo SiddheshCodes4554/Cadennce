@@ -1,3 +1,4 @@
+import { ReactiveScene, useEnvironment } from "@/components/immersive/ReactiveScene";
 import React, { useCallback } from "react";
 import { selectDisplayedLyrics, selectEnglishDisplayMode, usePlayerStore } from "@/stores/playerStore";
 import { EnglishLyricsButton } from "@/components/lyrics/EnglishLyricsButton";
@@ -51,6 +52,7 @@ export const ImmersiveModePage: React.FC = () => {
     [controls.seek, seek]
   );
 
+  const {selected,picker}=useEnvironment();
   const fullDeck = composition === "vinyl-full";
   const vinyl = fullDeck || composition === "vinyl";
   const handleNextStyle = useCallback(() => {
@@ -86,18 +88,18 @@ export const ImmersiveModePage: React.FC = () => {
 
   return (
     <div className="listening-immersive" data-controls-visible={controlsVisible}
-      data-composition={composition} style={listeningColors(track)}
+      data-environment={fullDeck ? undefined : selected} data-composition={composition} style={listeningColors(track)}
       onMouseMove={revealControls} onClick={revealControls} onFocusCapture={revealControls}>
-      {!fullDeck && <ListeningBackdrop track={track} />}
+      {!fullDeck && (selected ? <ReactiveScene scene={selected} playing={connected && isPlaying} controls={controlsVisible} /> : <ListeningBackdrop track={track} />)}
       <ImmersiveHeader
         visible={controlsVisible}
         composition={composition}
-        lyricsAction={vinyl ? (
+        lyricsAction={<>{!fullDeck && picker}{vinyl ? (
           <button type="button" className="listening-action"
             onClick={() => setComposition(fullDeck ? "vinyl" : "vinyl-full")}>
             {fullDeck ? <><Minimize2 size={16} /> Framed</> : <><Maximize2 size={16} /> Fullscreen</>}
           </button>
-        ) : <><ListeningStylePicker /><EnglishLyricsButton /></>}
+        ) : <><ListeningStylePicker /><EnglishLyricsButton /></>}</>}
         onChangeComposition={setComposition}
         onExit={handleExit}
         onInteractStart={onInteractStart}

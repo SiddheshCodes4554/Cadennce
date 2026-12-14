@@ -1,3 +1,4 @@
+import { TimingPicker } from "@/components/lyrics/ListeningStylePicker";
 import { useEffect, useMemo, useState } from "react";
 import { ListMusic, SlidersHorizontal } from "lucide-react";
 import { selectDisplayedLyrics, selectEnglishDisplayMode, usePlayerStore } from "@/stores/playerStore";
@@ -75,6 +76,7 @@ export function LyricsStudioPage() {
       <label>Lyric style<select value={config.style} onChange={event => setStyle(resolveStyleId(event.target.value))}>
         {ANIMATION_STYLE_META.map(style => <option key={style.id} value={style.id}>{style.name}</option>)}
       </select></label>
+      <label>Timing<TimingPicker /></label>
       <label>Preset<select value="" onChange={event => {
         const preset = presets.find(item => item.name === event.target.value);
         if (preset) update(preset.config);

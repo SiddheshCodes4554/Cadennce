@@ -5,6 +5,7 @@ import { providers } from "./providers";
 import { rankCandidates, scoreCandidate } from "./scoring";
 
 const CACHE_VERSION = 1;
+const LINE_REFRESH_MS = 6 * 60 * 60 * 1000;
 const FRESH_MS = 7 * 24 * 60 * 60 * 1000;
 const MAX_BODY = 2_000_000;
 const MAX_CONCURRENT = 3;
@@ -129,7 +130,9 @@ export async function searchLyrics(query: LyricsQuery, options: {
       if (envelope.version === CACHE_VERSION && Array.isArray(envelope.selected?.timeline?.lines)) saved = envelope.selected;
     } catch { /* re-fetch incompatible cache entries */ }
   }
-  if (!options.fresh && saved && cached && Date.now() - cached.updatedAt < (options.maxAgeMs ?? FRESH_MS)) {
+  const native = (item?: ScoredCandidate) => item?.quality === "word" || item?.quality === "syllable";
+  const maxAge = options.maxAgeMs ?? (native(saved) ? FRESH_MS : LINE_REFRESH_MS);
+  if (!options.fresh && saved && cached && Date.now() - cached.updatedAt < maxAge) {
     return { ...base, status: "ready", selected: saved, timeline: fromSelection(saved, query), fromCache: "fresh", selectionReason: "Fresh cache for this recording" };
   }
 
@@ -158,6 +161,11 @@ export async function searchLyrics(query: LyricsQuery, options: {
   const candidates = rankCandidates(results.flatMap(result => result.rows), query);
   const diagnostics = results.map(result => result.diagnostic);
   const selected = candidates.find(candidate => candidate.timeline && !candidate.reason);
+  if (saved && native(saved) && selected && !native(selected) && saved.score >= selected.score) {
+    return { status: "ready", timeline: fromSelection(saved, query), selected: saved, diagnostics,
+      candidates: options.includeCandidates ? candidates : [], fromCache: "stale",
+      selectionReason: "Kept a stronger cached word-timed recording" };
+  }
   if (selected) {
     // Unison documents client caching. Preserve existing LRCLIB local-cache behavior.
     const persistable = candidates.find(candidate => candidate.timeline && !candidate.reason &&

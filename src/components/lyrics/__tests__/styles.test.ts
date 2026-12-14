@@ -3,7 +3,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { LyricStage } from "@/components/lyrics/LyricStage";
 import { buildEstimatedWords, parseLrc } from "@/engines/lyrics/lrcParser";
-import { DEFAULT_ANIMATION_CONFIG, loadLyricStyle, useSettingsStore } from "@/stores/settingsStore";
+import { DEFAULT_ANIMATION_CONFIG, loadTimingMode, loadLyricStyle, useSettingsStore } from "@/stores/settingsStore";
 import { editorialLayout } from "@/components/lyrics/cinematicCue";
 import { vi } from "vitest";
 import { ANIMATION_STYLE_META, LISTENING_STYLES, resolveStyleId } from "@/components/lyrics/types";
@@ -13,7 +13,7 @@ describe("Living Lyrics Style Registry & Migration", () => {
     expect(new Set(ANIMATION_STYLE_META.map(s=>s.id)).size).toBe(6);
   });
 
-  it.each(LISTENING_STYLES)("shows accurate cue states in %s with timing metadata only", style => {
+  it.each(LISTENING_STYLES)("prefers native words and fills missing cues in %s", style => {
     const options = { trackId: "listening", durationMs: 12000 };
     const lyrics = parseLrc("[00:00.00]<00:00.00>Stay <00:01.00>here\n[00:05.00]Second line // English subtitle", options);
     const render = (positionMs: number, timeline = lyrics, compact = false) => renderToStaticMarkup(
@@ -23,13 +23,23 @@ describe("Living Lyrics Style Registry & Migration", () => {
     expect(first).toContain(`data-precision="word"`);
     expect(first.includes("data-word-active")).toBe(true);
     const second = render(6500, lyrics, true);
-    expect(second).toContain('data-precision="line"');
-    expect(second).toContain('class="line-phrase">Second line</p>');
-    expect(second).not.toContain("data-word-active");
+    expect(second).toContain('data-precision="estimated"');
+    expect(second).toContain("data-word-active");
+    const forced = (timingMode: "line" | "word", positionMs: number, timeline = lyrics) =>
+      renderToStaticMarkup(createElement(LyricStage, { lyrics: timeline, positionMs,
+        config: { ...DEFAULT_ANIMATION_CONFIG, style, timingMode } }));
+    expect(forced("line",1250)).toContain('class="line-phrase">Stay here</p>');
+    expect(forced("line",6500)).toContain('class="line-phrase">Second line</p>');
+    expect(forced("word",1250)).toContain('data-precision="word"');
+    expect(forced("word",6500)).toContain('data-precision="estimated"');
     expect(second).toContain("English subtitle");
     expect(second).not.toContain("Approximate sync");
     expect(render(1250)).toBe(first);
     const unsynced = parseLrc("Verse one\nVerse two", options);
+    expect(forced("word",7000,unsynced)).toContain('data-precision="estimated"');
+    const fast = parseLrc("[00:00.00]one two three four\n[00:00.30]rest", options);
+    expect(render(100,fast)).toContain('data-precision="line"');
+    expect(forced("word",100,fast)).toContain('data-precision="estimated"');
     expect(render(7000, unsynced)).toBe(render(0, unsynced));
     expect(render(0, unsynced)).toContain("Verse one");
   });
@@ -41,6 +51,9 @@ describe("Living Lyrics Style Registry & Migration", () => {
       setItem: (key: string, value: string) => values.set(key, value),
     });
     try {
+      expect(loadTimingMode()).toBe("smart");
+      useSettingsStore.getState().updateAnimationConfig({timingMode:"line"});
+      expect(loadTimingMode()).toBe("line");
       useSettingsStore.getState().setStyle("kinetic-editorial");
       expect(loadLyricStyle()).toBe("kinetic-editorial");
       useSettingsStore.getState().updateAnimationConfig({ style: "floating-glass" });
@@ -80,10 +93,10 @@ describe("Living Lyrics Style Registry & Migration", () => {
       }));
     expect(render(1800)).toContain('data-cue="cinematic-l-0-w-1"');
     const middle = render(4400, false);
-    expect(middle).toContain('data-cue="cinematic-l-1"');
-    expect(middle).toContain('data-precision="line"');
+    expect(middle).toContain('data-cue="cinematic-l-1-w-');
+    expect(middle).toContain('data-precision="estimated"');
     expect(render(4010)).not.toBe(middle);
-    expect(render(7200)).toContain('data-cue="cinematic-l-1"');
+    expect(render(7200)).toContain('data-cue="cinematic-l-1-w-');
     const emptyWords = { ...lyrics, lines: lyrics.lines.map(line => ({ ...line, words: [] })) };
     expect(render(4400, true, emptyWords)).toBe(middle);
     expect(middle).not.toMatch(/glass-word-panel|glass-sky|kinetic-light|kinetic-rule/);
@@ -91,7 +104,7 @@ describe("Living Lyrics Style Registry & Migration", () => {
     expect(render(4400, true)).toBe(middle);
     expect(render(500)).toContain('data-cue="cinematic-l-0-w-0"');
     const nextTrack = parseLrc("[00:00.00]Next track", { trackId: "next", durationMs: 8000 });
-    expect(render(4400, true, nextTrack)).toContain('data-cue="next-l-0"');
+    expect(render(4400, true, nextTrack)).toContain('data-cue="next-l-0-w-');
     const plain = parseLrc("A long line with several words to fit within the frame", { trackId: "plain", durationMs: 8000 });
     expect(render(4400, true, plain)).not.toContain('Unsynced lyrics');
     expect(render(4400, true, plain)).toContain("A long line with several words");

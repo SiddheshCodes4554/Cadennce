@@ -150,3 +150,34 @@ describe("coordinator", () => {
     }
   });
 });
+
+describe("word timing upgrades", () => {
+  const lines = "[00:10.00]First line\n[00:30.00]Middle line\n[01:30.00]Last line";
+  const timed = "[00:10.00]<00:10.00>First <00:11.00>line\n[00:30.00]<00:30.00>Middle <00:31.00>line\n[01:30.00]<01:30.00>Last <01:31.00>line";
+  it("checks request-only word lyrics against independent recording cues", () => {
+    const reference = {...raw, content:lines};
+    const words = {...raw, provider:"better-kugou", durationMs:undefined, requestMatched:true, content:timed};
+    expect(rankCandidates([reference,words],query)[0].quality).toBe("word");
+    expect(rankCandidates([reference,{...words,content:timed.replace("Middle","Wrong")}],query)[0].quality).toBe("line");
+  });
+
+  it("rechecks line results after six hours and keeps a stronger word cache", async () => {
+    const entries = new Map<string, string>();
+    vi.stubGlobal("localStorage", { setItem: (key: string, value: string) => entries.set(key, value),
+      getItem: (key: string) => entries.get(key) ?? null });
+    const provider = { id:"upgrade-test", search:vi.fn().mockResolvedValueOnce([raw])
+      .mockResolvedValueOnce([{...raw,content:timed,provider:"unison"}]).mockResolvedValue([raw]) };
+    const registry = [provider];
+    const now = Date.now();
+    const clock = vi.spyOn(Date,"now").mockReturnValue(now);
+    try {
+      expect((await searchLyrics(query,{registry})).selected?.quality).toBe("line");
+      clock.mockReturnValue(now + 7*3600000);
+      expect((await searchLyrics(query,{registry})).selected?.quality).toBe("word");
+      clock.mockReturnValue(now + 14*3600000);
+      expect((await searchLyrics(query,{registry})).fromCache).toBe("fresh");
+      expect((await searchLyrics(query,{registry,fresh:true})).selected?.quality).toBe("word");
+      expect(provider.search).toHaveBeenCalledTimes(3);
+    } finally { clock.mockRestore(); }
+  });
+});

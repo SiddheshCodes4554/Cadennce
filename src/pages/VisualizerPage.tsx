@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import { invoke } from "@tauri-apps/api/core";
+import { useOutputFrame } from "@/hooks/useOutputFrame";
 import { Maximize2, Minimize2, Pause, Play } from "lucide-react";
-import { demo, empty, Motion, paint, styles, type Frame, type Style } from "@/engines/visualizer/motion";
+import { demo, Motion, paint, styles, type Style } from "@/engines/visualizer/motion";
 import { isTauriRuntime } from "@/services/overlay/overlayBridge";
 import "./visualizer.css";
 
@@ -31,7 +31,7 @@ export function VisualizerPage(){
   const settings=useRef({style,gain,paused});
   const motion=useRef(new Motion());
   const clock=useRef(0);
-  const frame=useRef(empty());
+  const frame=useOutputFrame(live,paused);
 
   useEffect(()=>{
     settings.current={style,gain,paused};
@@ -47,26 +47,6 @@ export function VisualizerPage(){
   useEffect(()=>{
     motion.current=new Motion();
   },[live]);
-
-  useEffect(()=>{
-    if(paused) return;
-    frame.current=empty();
-    if(!live) return;
-    let disposed=false, timer=0;
-    async function poll(){
-      if(!document.hidden){
-        try {
-          const data=await invoke<Frame>("visualizer_frame");
-          if(!disposed) frame.current=data;
-        } catch {
-          if(!disposed) frame.current={...empty(),state:"error"};
-        }
-      }
-      if(!disposed) timer=window.setTimeout(poll,document.hidden?250:32);
-    }
-    void poll();
-    return ()=>{disposed=true;window.clearTimeout(timer)};
-  },[live,paused]);
 
   useEffect(()=>{
     const element=canvas.current!;

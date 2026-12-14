@@ -140,7 +140,10 @@ export interface TrackMetadata {
   isSampleData: boolean;
 }
 
+export type TimingMode = "smart" | "word" | "line";
+
 export interface AnimationConfig {
+  timingMode?: TimingMode;
   style: LyricStyleId;
   fontFamily: LyricFontFamily;
   fontSizePx: number;

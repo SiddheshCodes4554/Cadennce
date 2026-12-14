@@ -19,6 +19,7 @@ import type {
 } from "@/types";
 
 export const DEFAULT_ANIMATION_CONFIG: AnimationConfig = {
+  timingMode: "smart",
   style: "kinetic-editorial",
   fontFamily: "sans",
   fontSizePx: 40,
@@ -37,6 +38,15 @@ export const DEFAULT_ANIMATION_CONFIG: AnimationConfig = {
   motionDirection: "up",
   alignment: "center",
 };
+
+const TIMING_KEY = "cadennce:lyric_timing";
+export function loadTimingMode() {
+  try {
+    const mode = localStorage.getItem(TIMING_KEY);
+    if (mode === "line" || mode === "word") return mode;
+  } catch { /* Optional storage */ }
+  return "smart";
+}
 
 const STYLE_STORAGE_KEY = "cadennce:lyric_style";
 
@@ -97,7 +107,7 @@ export const useSettingsStore = create<SettingsState>((set, get) => {
   themeId: initialThemeId,
   customAccent: initialAccent,
   immersiveComposition: "split",
-  animationConfig: { ...DEFAULT_ANIMATION_CONFIG, ...lyricColors(initialThemeId, initialAccent), style: loadLyricStyle() },
+  animationConfig: { ...DEFAULT_ANIMATION_CONFIG, ...lyricColors(initialThemeId, initialAccent), style: loadLyricStyle(), timingMode: loadTimingMode() },
   overlay: {
     enabled: false,
     alwaysOnTop: true,
@@ -146,6 +156,9 @@ export const useSettingsStore = create<SettingsState>((set, get) => {
     set({ immersiveComposition }),
   setStyle: (style) => get().updateAnimationConfig({ style }),
   updateAnimationConfig: (patch) => {
+    if (patch.timingMode) {
+      try { localStorage.setItem(TIMING_KEY, patch.timingMode); } catch { /* Keep the session selection */ }
+    }
     if (patch.style) {
       const style = resolveStyleId(patch.style);
       saveLyricStyle(style);

@@ -1,4 +1,5 @@
-import { useLayoutEffect, useRef, type CSSProperties } from "react";
+import { buildEstimatedWords } from "@/engines/lyrics/lrcParser";
+import { useMemo, useLayoutEffect, useRef, type CSSProperties } from "react";
 import { clamp01, getActiveWordIndex, getWordProgress } from "@/engines/lyrics/timeline";
 import { editorialLayout } from "./cinematicCue";
 import type { LyricRendererProps } from "./types";
@@ -48,10 +49,18 @@ function LineArt({ text, style, size, compact }: {
 
 export function Performance({ snapshot, positionMs, config, compact }: LyricRendererProps) {
   const line = snapshot.activeLine;
+  const words = useMemo(() => {
+    if (!line || config.timingMode === "line" || line.isInstrumental) return [];
+    const cues = line.words.length ? line.words :
+      buildEstimatedWords(line.id, line.text, line.startTime, line.endTime);
+    // Avoid unreadable flashes for dense estimated passages. Never suppress native starts.
+    if (config.timingMode !== "word" && cues.every(w => w.isEstimated) &&
+        line.endTime - line.startTime < cues.length * 115) return [];
+    return cues;
+  }, [line?.id, line?.text, line?.startTime, line?.endTime, line?.words, line?.isInstrumental, config.timingMode]);
   if (!line) return null;
-  const words = line.words;
-  const lineOnly = !words.length || words.some(word => word.isEstimated);
-  const index = lineOnly ? -1 : getActiveWordIndex(line, positionMs);
+  const lineOnly = !words.length;
+  const index = lineOnly ? -1 : getActiveWordIndex({ ...line, words }, positionMs);
   const word = words[index];
   const text = lineOnly ? line.text : (word ?? words[0])?.text.trim() || line.text;
   const before = words[index - 1]?.text;
@@ -92,7 +101,7 @@ export function Performance({ snapshot, positionMs, config, compact }: LyricRend
     }
   }
   return <div className="performance" style={vars} data-cue={word?.id ?? line.id}
-    data-precision={lineOnly ? "line" : "word"} lang={line.language}>
+    data-precision={lineOnly ? "line" : (word ?? words[0]).isEstimated ? "estimated" : "word"} lang={line.language}>
     {lineOnly
       ? <LineArt text={line.text} style={config.style} size={config.fontSizePx} compact={compact} />
       : <div className="performance-art" data-word-active={word ? true : undefined} data-waiting={!word || undefined} dir="auto" aria-hidden="true">{scene()}</div>}
