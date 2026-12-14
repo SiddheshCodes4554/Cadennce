@@ -5,6 +5,7 @@ export type AppRoute =
   | "queue"
   | "studio"
   | "lyrics-lab"
+  | "visualizer"
   | "gallery"
   | "overlay"
   | "immersive"

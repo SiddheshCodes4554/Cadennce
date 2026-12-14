@@ -17,6 +17,7 @@ describe("Cadennce workspace navigation", () => {
     ["queue", "Queue", "Primary navigation"],
     ["library", "Library", "Library sections"],
     ["studio", "Lyrics Studio", "Studio pages"],
+    ["visualizer", "Visualizer", "Primary navigation"],
     ["gallery", "Style gallery", "Studio pages"],
     ["lyrics-lab", "Lyrics diagnostics", "Studio pages"],
     ["settings", "Playback &amp; lyrics", "Settings pages"],

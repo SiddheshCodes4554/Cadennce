@@ -4,11 +4,12 @@ import { listen, emit } from "@tauri-apps/api/event";
 import { getActiveLineIndex, getActiveWordIndex, clamp01 } from "@/engines/lyrics/timeline";
 import { isTauriRuntime, type OverlaySyncPayload } from "@/services/overlay/overlayBridge";
 import { listeningColors } from "@/components/lyrics/ListeningBackdrop";
+import { Landscape, modes, readMode, scenery, sceneKey, type Mode } from "./Landscape";
 import "./wallpaper.css";
 
 type Scene = Omit<OverlaySyncPayload, "animationConfig" | "playbackSpeed" | "connectionStatus">;
 
-export function Horizon({ track, positionMs, lyrics, languageMode, status }: Scene) {
+export function Horizon({ track, positionMs, lyrics, languageMode, status, mode = "Auto" }: Scene & {mode?: Mode}) {
   const lines = lyrics?.trackId === track.id && lyrics.timingPrecision !== "unsynchronized" ? lyrics.lines : [];
   const cue = lines[getActiveLineIndex(lines, positionMs)];
   const line = cue && positionMs >= cue.startTime && positionMs < cue.endTime && !cue.isInstrumental ? cue : null;
@@ -20,14 +21,7 @@ export function Horizon({ track, positionMs, lyrics, languageMode, status }: Sce
     ? getActiveWordIndex(line, positionMs) : -1;
   const progress = clamp01(positionMs / Math.max(1, track.durationMs));
   return <div className="horizon" style={listeningColors(track)} data-playing={status === "playing"}>
-    <div className="h-sky" />
-    <svg className="h-land" viewBox="0 0 1600 900" preserveAspectRatio="none" aria-hidden="true">
-      {Array.from({ length: 110 }, (_, i) => <circle key={i} cx={(i * 717) % 1600} cy={(i*i*31) % 610} r={.65 + i%4*.25} fill="white" opacity={.15 + i%6*.09}/>)}
-      <path fill="#15132b" opacity=".38" d="M0 510L140 560 220 548 470 656 655 625 880 702 1020 639 1190 608 1330 558 1400 568 1600 475V900H0Z"/>
-      <path fill="#121329" opacity=".73" d="M0 568Q210 627 300 604T690 720Q810 762 1090 668Q1220 631 1340 643L1600 526V900H0Z"/>
-      <path fill="#0d1021" d="M0 611Q180 620 430 731T1000 744Q1280 700 1600 604V900H0Z"/>
-      <path fill="#080916" d="M0 682Q290 770 574 780T1100 800Q1370 720 1600 692V900H0Z"/>
-    </svg>
+    <Landscape key={track.id + mode} {...scenery(track, mode)} />
     <div className="h-copy">
       <p key={line?.id ?? track.id} dir="auto" style={{fontSize: Math.min(5.3, 29 / Math.sqrt(Math.max(1,text.length))) + "cqw"}}>
         {word >= 0 && line && line.words.map(w => w.text).join(" ").trim() === text.trim()
@@ -45,10 +39,14 @@ export function Horizon({ track, positionMs, lyrics, languageMode, status }: Sce
 }
 
 export function WallpaperApp() {
+  const [mode, setMode] = useState(readMode);
   const [sync, setSync] = useState<OverlaySyncPayload>();
   const [position, setPosition] = useState(0);
   useEffect(() => {
     if (!isTauriRuntime()) return;
+    const refresh = () => setMode(readMode());
+    window.addEventListener("storage", refresh);
+    refresh();
     let disposed = false;
     let timer = 0;
     const ready = listen<OverlaySyncPayload>("cadennce://sync-state", ({payload}) => {
@@ -63,17 +61,19 @@ export function WallpaperApp() {
     });
     void ready.then(() => !disposed && void emit("cadennce://request-sync-state", {}));
     return () => {
+      window.removeEventListener("storage", refresh);
       disposed = true;
       window.clearInterval(timer);
       void ready.then(stop => stop());
     };
   }, []);
   return <main className="wall-screen">{sync?.connectionStatus === "connected"
-    ? <Horizon {...sync} positionMs={position} />
+    ? <Horizon mode={mode} {...sync} positionMs={position} />
     : <div className="horizon"><div className="h-sky" /></div>}</main>;
 }
 
 export function WallpaperPanel(props: Scene) {
+  const [mode,setMode] = useState(readMode);
   const [active,setActive] = useState(false);
   const [busy,setBusy] = useState(false);
   const [error,setError] = useState("");
@@ -89,10 +89,14 @@ export function WallpaperPanel(props: Scene) {
     finally { setBusy(false); }
   }
   return <section className="wall-panel">
-    <div className="wall-preview"><Horizon {...props} /></div>
+    <div className="wall-preview"><Horizon mode={mode} {...props} /></div>
     <div>
       <h2>Lyrics wallpaper</h2>
-      <p>Let your album colours light up the horizon. Lyrics follow the music behind your desktop icons.</p>
+      <p>{mode === "Auto" ? "Auto picks a scene for each song. Now showing " + scenery(props.track, mode).scene + "." : "Keep this scene across songs, with colours from each album."}</p>
+      <div className="wall-choices" role="group" aria-label="Wallpaper scene">
+        {modes.map(item => <button key={item} type="button" aria-pressed={item === mode}
+          onClick={() => { localStorage.setItem(sceneKey, item); setMode(item); }}>{item}</button>)}
+      </div>
       {supported && <button disabled={busy} onClick={toggle}>{busy ? "Please wait…" : active ? "Turn off wallpaper" : "Set live wallpaper"}</button>}
       <small>{supported ? "Primary display · Until you close Cadennce" : "Available in Cadennce for Windows"}</small>
       {error && <p role="alert">{error}</p>}

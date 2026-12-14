@@ -1,0 +1,29 @@
+.viz.workspace-scroll {padding-block:clamp(15px,3vh,36px)}
+.viz .workspace-content {gap:clamp(12px,2vh,22px)}
+.viz header,.viz-bottom,.viz-overlay,.viz-overlay>div,.viz-source,.viz label,.viz-state {display:flex;align-items:center;gap:10px}
+.viz header,.viz-bottom,.viz-overlay {justify-content:space-between;flex-wrap:wrap}
+.viz h1 {font:normal clamp(32px,4vw,54px)/1 Georgia,serif;letter-spacing:-.055em}
+.viz button {cursor:pointer;transition:background .2s,border-color .2s}
+.viz-source {border-radius:40px;padding:4px;background:var(--cad-pill);gap:2px}
+.viz-source button {font-size:13px;border-radius:36px;padding:7px 14px}
+.viz-source button[aria-pressed=true] {background:var(--cad-accent);color:var(--cad-ink)}
+.viz-stage {position:relative;isolation:isolate;background:#05050e;height:clamp(280px,calc(100dvh - 395px),720px);
+  border-radius:22px;overflow:hidden;color:white}
+.viz-stage:fullscreen {height:100vh;width:100vw;border-radius:0}
+.viz-stage canvas {width:100%;height:100%;display:block}
+.viz-overlay {position:absolute;bottom:16px;left:18px;right:18px}
+.viz-overlay>div {border:1px solid #ffffff22;background:#09091b99;border-radius:40px;gap:2px}
+.viz-overlay strong {font:500 14px system-ui;min-width:84px;text-align:center}
+.viz-overlay button {display:grid;place-items:center;width:38px;height:38px;font:24px Georgia;border-radius:50%}
+.viz button:hover {background:#8883}
+.viz-state {position:absolute;left:26px;top:20px;font:11px monospace;text-transform:uppercase;letter-spacing:.1em;text-shadow:0 1px 3px black}
+.viz-state i {width:36px;height:4px;background:#ffffff26;display:block}
+.viz-state i::after {content:"";display:block;height:100%;background:#a1f9e4;transform-origin:left;transform:scaleX(var(--strength,0))}
+.viz-picker {display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
+.viz-picker button {border:1px solid transparent;border-radius:13px;padding:4px 4px 7px;font-size:13px;color:var(--cad-muted)}
+.viz-picker button[aria-pressed=true] {border-color:var(--cad-accent);color:var(--cad-text);background:var(--cad-pill)}
+.viz-picker canvas {display:block;width:100%;height:clamp(46px,8vh,106px);border-radius:9px;margin-bottom:6px}
+.viz-bottom {font-size:13px;color:var(--cad-muted)}
+.viz-bottom input {accent-color:var(--cad-accent);width:120px}
+.viz-bottom output {font-variant-numeric:tabular-nums;min-width:44px}
+@media(max-width:760px){.viz-picker{grid-template-columns:repeat(3,minmax(0,1fr))}}

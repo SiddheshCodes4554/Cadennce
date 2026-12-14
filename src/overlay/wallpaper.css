@@ -47,3 +47,41 @@
   font-weight:600;font-size:14px;padding:11px 20px;margin-top:8px}
 .wall-panel button:disabled {opacity:.6}
 @media(max-width:850px){.wall-panel{grid-template-columns:1fr;gap:18px}}
+
+.wall-art {position:absolute;inset:0;overflow:hidden;animation:wall-arrive 1s ease-out}
+.wall-art .h-sky::after {left:var(--orbit);animation-duration:var(--cycle)}
+.wall-art[data-scene="Aurora"] {background:linear-gradient(#050c21,#103148 45%,#306b7e 70%,#111426)}
+.polar-ribbon {position:absolute;mask-image:linear-gradient(transparent,#000 21%,#000 82%,transparent);inset:0 -30%;transform:rotate(var(--angle));
+  background:radial-gradient(ellipse 52% 49% at 56% 88%,transparent 63%,#47ffce99 72%,#68ffda33 87%,transparent),
+    radial-gradient(ellipse 36% 47% at 40% 12%,transparent 47%,var(--dusk) 68%,transparent);
+  animation:wall-borealis var(--cycle) ease-in-out infinite alternate}
+.polar-ribbon.second {inset:7% -22% -6%;opacity:.56;animation-direction:alternate-reverse;animation-duration:17s}
+.wall-art[data-scene="Moonrise"] {background:radial-gradient(ellipse 55% 38% at var(--orbit) 72%,#99daef,transparent),
+  linear-gradient(#020918,#132450 48%,var(--dusk) 72%)}
+.wall-moon {position:absolute;left:var(--orbit);top:61%;width:12cqmin;aspect-ratio:1;transform:translate(-50%,-50%);
+  border-radius:50%;background:radial-gradient(circle at 40% 30%,white,#caedff 70%);
+  box-shadow:0 0 4cqw #a3ddff,0 0 10cqw #c1e4ff;animation:wall-float var(--cycle) ease-in-out infinite alternate}
+.moon-ripples {position:absolute;left:var(--orbit);top:72.3%;width:23%;height:27.7%;transform:translateX(-50%);
+  background:radial-gradient(ellipse at top,#defaff,#a4dbff66 33%,transparent 70%);
+  mask-image:repeating-linear-gradient(170deg,#000 0 .2cqw,transparent .25cqw .64cqw);
+  animation:wall-shimmer 3s ease-in-out infinite alternate}
+.wall-art[data-scene="Neon rain"] {background:
+  radial-gradient(ellipse 36% 52% at 15% 73%,#ff408d,transparent),
+  radial-gradient(ellipse 39% 45% at 85% 68%,#48d5ff,transparent),
+  linear-gradient(#090821,#231538 42%,var(--dusk) 70%)}
+.wall-rain {position:absolute;inset:-80px 0 0;opacity:.4;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='80'%3E%3Cpath d='M15 6l-3 14M95 44l-2 10M66 12l-2 8M47 57l-4 18' stroke='%23bedfff' stroke-opacity='.39'/%3E%3C/svg%3E");
+  animation:wall-rainfall .73s linear infinite}
+@keyframes wall-arrive {from{opacity:0}}
+@keyframes wall-borealis {to{transform:translate(6%, -7%) rotate(-9deg) scale(1.12,1.3)}}
+@keyframes wall-float {to{transform:translate(-50%,-78%)}}
+@keyframes wall-shimmer {to{transform:translateX(-50%) scaleX(1.22);opacity:.58}}
+@keyframes wall-rainfall {to{transform:translateY(80px)}}
+.horizon:not([data-playing=true]) .wall-art>* {animation-play-state:paused}
+@media(prefers-reduced-motion:reduce) {
+  .horizon .wall-art,.horizon .wall-art>* {animation:none}
+}
+.wall-choices {display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.wall-choices button {padding:6px 11px;border:1px solid #8885;margin:0;font-size:12px;background:transparent;color:var(--cad-text)}
+.wall-choices button:hover {background:#8882}
+.wall-choices button[aria-pressed=true] {border-color:var(--cad-accent);color:var(--cad-accent);background:color-mix(in srgb,var(--cad-accent) 12%,transparent)}

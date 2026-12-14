@@ -1,4 +1,4 @@
-import { ListMusic, GalleryVerticalEnd, AudioLines, LibraryBig, Maximize, PanelLeftClose, PanelLeftOpen, Settings2, SlidersHorizontal } from "lucide-react";
+import { Orbit, ListMusic, GalleryVerticalEnd, AudioLines, LibraryBig, Maximize, PanelLeftClose, PanelLeftOpen, Settings2, SlidersHorizontal } from "lucide-react";
 import { useNavigationStore } from "@/stores/navigationStore";
 import type { AppRoute } from "@/types";
 
@@ -7,6 +7,7 @@ const destinations = [
   { route: "library", label: "Library", icon: LibraryBig, matches: ["library"] },
   { route: "queue", label: "Queue", icon: ListMusic, matches: ["queue"] },
   { route: "studio", label: "Lyrics Studio", icon: SlidersHorizontal, matches: ["studio", "lyrics-lab"] },
+  { route: "visualizer", label: "Visualizer", icon: Orbit, matches: ["visualizer"] },
   { route: "gallery", label: "Gallery", icon: GalleryVerticalEnd, matches: ["gallery"] },
   { route: "settings", label: "Settings", icon: Settings2, matches: ["settings", "themes", "overlay"] },
 ] satisfies { route: AppRoute; label: string; icon: typeof AudioLines; matches: AppRoute[] }[];

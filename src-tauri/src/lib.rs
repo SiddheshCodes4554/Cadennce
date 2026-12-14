@@ -4,6 +4,9 @@ pub mod music;
 pub mod settings;
 mod translation;
 mod volume;
+#[cfg(windows)]
+pub mod loopback;
+mod visualizer;
 mod wallpaper;
 mod updates;
 pub mod windows;
@@ -145,6 +148,7 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             wallpaper::wallpaper,
+            visualizer::visualizer_frame,
             updates::check_update,
             updates::install_update,
             volume::output_volume,

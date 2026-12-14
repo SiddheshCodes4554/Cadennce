@@ -1,3 +1,4 @@
+import { modes, scenery } from "./Landscape";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { parseLrc } from "@/engines/lyrics/lrcParser";
@@ -24,5 +25,19 @@ describe("Horizon wallpaper", () => {
   it("drops stale cues after a track change or the final line", () => {
     expect(render(4500, "other")).not.toContain("Quiet hills");
     expect(render(9500)).not.toContain("Quiet hills");
+  });
+});
+
+describe("Wallpaper scene selection", () => {
+  it("keeps a song's scenery stable across sessions", () => {
+    expect(scenery(track, "Auto")).toEqual(scenery({...track, id:"other", title:track.title.toUpperCase()}, "Auto"));
+    expect(scenery(track, "Auto").seed).not.toEqual(scenery({...track, title:"Another song"}, "Auto").seed);
+  });
+
+  it.each(modes.slice(1))("renders the selected %s scene with synced lyrics", mode => {
+    const html = renderToStaticMarkup(<Horizon track={track} lyrics={lyrics} positionMs={1200} status="playing" mode={mode}/>);
+    expect(html).toContain('data-scene="' + mode + '"');
+    expect(html).toContain('data-lit="true"> sky');
+    expect(html).not.toContain("NaN");
   });
 });

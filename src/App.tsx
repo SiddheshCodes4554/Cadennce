@@ -1,3 +1,4 @@
+import { VisualizerPage } from "./pages/VisualizerPage";
 import { UpdateNotice } from "@/components/ui/AppUpdates";
 import React, { useEffect } from "react";
 import { MotionConfig } from "framer-motion";
@@ -193,6 +194,7 @@ export const App: React.FC = () => {
         return <LyricsStudioPage />;
       case "lyrics-lab":
         return <LyricsLabPage />;
+      case "visualizer": return <VisualizerPage />;
       case "gallery":
         return <AnimationGalleryPage />;
       case "overlay":
