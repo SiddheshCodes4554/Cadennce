@@ -106,11 +106,9 @@ export const App: React.FC = () => {
 
       const u2 = await listen("cadennce://shortcut-next-style", () => {
         if (disposed) return;
-        const cur = useSettingsStore.getState().animationConfig.style;
-        const idx = ANIMATION_STYLE_META.findIndex((m) => m.id === cur);
-        const next =
-          ANIMATION_STYLE_META[(idx + 1) % ANIMATION_STYLE_META.length];
-        setStyle(next.id);
+        const { animationConfig, pins } = useSettingsStore.getState();
+        const cycle = pins.length >= 2 ? pins : ANIMATION_STYLE_META.map(m => m.id);
+        setStyle(cycle[(cycle.indexOf(animationConfig.style) + 1) % cycle.length]);
       });
 
       const u3 = await listen("cadennce://request-sync-state", () => {

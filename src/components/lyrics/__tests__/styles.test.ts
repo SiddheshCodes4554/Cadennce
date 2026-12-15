@@ -1,3 +1,6 @@
+import { shiftLyrics } from "@/stores/playerStore";
+import { typedWord } from "../Performance";
+import { loadPins } from "@/stores/settingsStore";
 import { describe, expect, it } from "vitest";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -9,8 +12,9 @@ import { vi } from "vitest";
 import { ANIMATION_STYLE_META, LISTENING_STYLES, resolveStyleId } from "@/components/lyrics/types";
 
 describe("Living Lyrics Style Registry & Migration", () => {
-  it("lists six unique production styles", () => {
-    expect(new Set(ANIMATION_STYLE_META.map(s=>s.id)).size).toBe(6);
+  it("lists ten unique production styles", () => {
+    expect(new Set(ANIMATION_STYLE_META.map(s=>s.id)).size).toBe(10);
+    expect(ANIMATION_STYLE_META.map(s=>s.id)).toEqual([...LISTENING_STYLES]);
   });
 
   it.each(LISTENING_STYLES)("prefers native words and fills missing cues in %s", style => {
@@ -118,4 +122,26 @@ describe("Living Lyrics Style Registry & Migration", () => {
     expect(resolveStyleId("vertical-cascade")).toBe("typographic-architecture");
     expect(resolveStyleId("unknown-style")).toBe("kinetic-editorial");
   });
+});
+
+it("shifts a display copy including words without mutating provider timing", () => {
+  const lyrics = parseLrc("[00:01.00]<00:01.00>Stay <00:02.00>here", {trackId:"timing", durationMs:5000});
+  const early = shiftLyrics(lyrics, -250);
+  expect(early.lines[0].startTime).toBe(750);
+  expect(early.lines[0].words[1].startTime).toBe(1750);
+  expect(shiftLyrics(lyrics, -250)).toBe(early);
+  expect(shiftLyrics(lyrics, 100).lines[0].words[1].startTime).toBe(2100);
+  expect(shiftLyrics(lyrics, 0)).toBe(lyrics);
+  expect(lyrics.lines[0].startTime).toBe(1000);
+});
+
+it("keeps combining marks attached during typing", () => {
+  expect(typedWord("a\u0301bc", 0)).toBe("a\u0301");
+  expect(typedWord("a\u0301bc", 1)).toBe("a\u0301bc");
+});
+
+it("restores valid pins once in order", () => {
+  vi.stubGlobal("localStorage", {getItem: () => '["teletype","bad","teletype","aperture"]'});
+  try { expect(loadPins()).toEqual(["teletype","aperture"]); }
+  finally { vi.unstubAllGlobals(); }
 });

@@ -19,9 +19,10 @@ export type StyleControlGroup =
 export const LISTENING_STYLES = [
   "kinetic-editorial", "floating-glass", "typographic-architecture",
   "editorial-print", "liquid-chrome", "projection-dreams",
+  "aperture", "teletype", "starmap", "waveform",
 ] as const;
 
-const [kinetic, glass, architecture, print, chrome, projection] = LISTENING_STYLES;
+const [kinetic, glass, architecture, print, chrome, projection, aperture, teletype, starmap, waveform] = LISTENING_STYLES;
 
 const legacy: Record<string, LyricStyleId> = {
   "word-explosion": kinetic, "split-composition": kinetic, "kinetic-poster": kinetic,
@@ -48,6 +49,10 @@ export const ANIMATION_STYLE_META = [
   { id: print, name: "Editorial Print", subtitle: "Impression", shortDesc: "An unfolding spread of serif type and vermilion ink." },
   { id: chrome, name: "Liquid Chrome", subtitle: "Reflect", shortDesc: "Liquid lettering stretches under a moving reflection." },
   { id: projection, name: "Projection Dreams", subtitle: "Beam", shortDesc: "Light travels across a folded facade at dusk." },
+  { id: aperture, name: "Aperture", subtitle: "Focus", shortDesc: "Three words roll through a narrow plane of focus." },
+  { id: teletype, name: "Teletype", subtitle: "Write", shortDesc: "A luminous cursor types each word into the dark." },
+  { id: starmap, name: "Star Map", subtitle: "Trace", shortDesc: "Each word lights a new point in a constellation." },
+  { id: waveform, name: "Resonance", subtitle: "Pulse", shortDesc: "A mirrored wave blooms around each sung word." },
 ].map((style, index) => ({
   ...style, code: String(index + 1).padStart(2, "0"),
   relevantControls: ["typography", "motion", "surface", "colors"] as StyleControlGroup[],

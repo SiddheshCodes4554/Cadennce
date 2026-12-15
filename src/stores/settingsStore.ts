@@ -9,7 +9,7 @@ import {
   fetchOverlayConfig,
   pushOverlayConfig,
 } from "@/services/overlay/overlayBridge";
-import { resolveStyleId } from "@/components/lyrics/types";
+import { resolveStyleId, isListeningStyle } from "@/components/lyrics/types";
 import type {
   AnimationConfig,
   GeneralSettings,
@@ -66,7 +66,18 @@ function saveLyricStyle(style: LyricStyleId) {
   }
 }
 
+const PIN_KEY = "cadennce:pinned-styles";
+
+export function loadPins(): LyricStyleId[] {
+  try {
+    const ids = JSON.parse(localStorage.getItem(PIN_KEY) ?? "[]");
+    return Array.isArray(ids) ? [...new Set(ids.filter(isListeningStyle))] : [];
+  } catch { return []; }
+}
+
 interface SettingsState {
+  pins: LyricStyleId[];
+  togglePin: (style: LyricStyleId) => void;
   themeId: string;
   customAccent: string | null;
   immersiveComposition: ImmersiveComposition;
@@ -154,6 +165,13 @@ export const useSettingsStore = create<SettingsState>((set, get) => {
   },
   setImmersiveComposition: (immersiveComposition) =>
     set({ immersiveComposition }),
+  pins: loadPins(),
+  togglePin: (style) => {
+    const current = get().pins;
+    const pins = current.includes(style) ? current.filter(id => id !== style) : [...current, style];
+    try { localStorage.setItem(PIN_KEY, JSON.stringify(pins)); } catch { /* Session only */ }
+    set({ pins });
+  },
   setStyle: (style) => get().updateAnimationConfig({ style }),
   updateAnimationConfig: (patch) => {
     if (patch.timingMode) {

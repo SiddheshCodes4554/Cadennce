@@ -3,6 +3,7 @@ import type { LyricsStatus, LyricsTimeline } from "@/types";
 import type { JsonRequest, LyricsProvider, LyricsQuery, ScoredCandidate } from "./contracts";
 import { providers } from "./providers";
 import { rankCandidates, scoreCandidate } from "./scoring";
+import { isLinuxDesktop, linuxRequest } from "@/services/linuxDesktop";
 
 const CACHE_VERSION = 1;
 const LINE_REFRESH_MS = 6 * 60 * 60 * 1000;
@@ -41,6 +42,19 @@ class HttpError extends Error {
   constructor(public status: number, public retryMs: number) { super("HTTP " + status); }
 }
 
+function httpError(status: number, retry?: string | null) {
+  const delay = !retry ? 0 : /^\d+$/.test(retry) ? Number(retry) * 1000 : Date.parse(retry) - Date.now();
+  return new HttpError(status, Number.isFinite(delay) ? Math.max(0, delay) : 0);
+}
+
+const linuxLyrics: JsonRequest = async (url, signal) => {
+  const response = await linuxRequest<{status: number; body?: string; retryAfter?: string}>("lyrics", {url}, signal);
+  if (response.status === 404) return null;
+  if (response.status !== 200) throw httpError(response.status, response.retryAfter);
+  if (!response.body) throw new Error("Provider returned an empty response");
+  return JSON.parse(response.body);
+};
+
 function requestWith(fetchImpl: typeof fetch): JsonRequest {
   return async (url, signal, identify) => {
     const response = await fetchImpl(url, {
@@ -49,9 +63,7 @@ function requestWith(fetchImpl: typeof fetch): JsonRequest {
     });
     if (response.status === 404) return null;
     if (!response.ok) {
-      const retry = response.headers.get("Retry-After");
-      const delay = retry === null ? 0 : /^\d+$/.test(retry) ? Number(retry) * 1000 : Date.parse(retry) - Date.now();
-      throw new HttpError(response.status, Number.isFinite(delay) ? Math.max(0, delay) : 0);
+      throw httpError(response.status, response.headers.get("Retry-After"));
     }
     if (Number(response.headers.get("Content-Length")) > MAX_BODY) {
       await response.body?.cancel();
@@ -136,15 +148,19 @@ export async function searchLyrics(query: LyricsQuery, options: {
     return { ...base, status: "ready", selected: saved, timeline: fromSelection(saved, query), fromCache: "fresh", selectionReason: "Fresh cache for this recording" };
   }
 
-  const request = requestWith(options.fetchImpl ?? fetch);
+  const request = isLinuxDesktop && !options.fetchImpl ? linuxLyrics : requestWith(options.fetchImpl ?? fetch);
   const results = await Promise.all((options.registry ?? providers).map(async provider => {
     const started = performance.now();
     const previous = cooldown.get(provider.id);
     const status = (result: ProviderDiagnostic["result"], detail?: string): ProviderDiagnostic =>
       ({ provider: provider.id, latencyMs: Math.round(performance.now() - started), result, detail });
     if (previous && previous.until > Date.now()) return { rows: [], diagnostic: status("cooldown") };
-    const timeout = AbortSignal.timeout(5500);
-    const requestSignal = AbortSignal.any([signal, timeout]);
+    // WebKitGTK builds without AbortSignal.any still support AbortController.
+    const controller = new AbortController();
+    const requestSignal = controller.signal;
+    const cancel = () => controller.abort(signal.reason);
+    signal.addEventListener("abort", cancel, { once: true });
+    const timer = setTimeout(() => controller.abort(), 5500);
     try {
       const rows = await withSlot(requestSignal, () => provider.search(query, requestSignal, request));
       cooldown.delete(provider.id);
@@ -154,7 +170,10 @@ export async function searchLyrics(query: LyricsQuery, options: {
       const failures = (previous?.failures ?? 0) + 1;
       const delay = error instanceof HttpError && error.retryMs > 0 ? error.retryMs : Math.min(60_000, 1000 * 2 ** Math.min(failures, 6));
       cooldown.set(provider.id, { failures, until: Date.now() + delay });
-      return { rows: [], diagnostic: status(timeout.aborted ? "timeout" : "error", error instanceof Error ? error.message : "Provider failed") };
+      return { rows: [], diagnostic: status(requestSignal.aborted ? "timeout" : "error", error instanceof Error ? error.message : "Provider failed") };
+    } finally {
+      clearTimeout(timer);
+      signal.removeEventListener("abort", cancel);
     }
   }));
   signal.throwIfAborted();

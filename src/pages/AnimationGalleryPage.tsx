@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Check, Maximize2, SlidersHorizontal, X } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, Pin, Play, Pause, Maximize2, SlidersHorizontal, X } from "lucide-react";
 import { ANIMATION_STYLE_META } from "@/components/lyrics/types";
 import { useSettingsStore } from "@/stores/settingsStore";
 import { useNavigationStore } from "@/stores/navigationStore";
@@ -7,6 +7,15 @@ import { LyricStage } from "@/components/lyrics/LyricStage";
 import type { LyricStyleId } from "@/types";
 import { CINEMATIC_SAMPLE, CINEMATIC_SAMPLE_DURATION_MS } from "@/services/music/cinematicSample";
 const PREVIEW_DURATION_MS = CINEMATIC_SAMPLE_DURATION_MS;
+
+// Static thumbnails should not re-render at the preview clock's frame rate.
+const StyleTile = React.memo(function StyleTile({ style }: { style: LyricStyleId }) {
+  const config = useSettingsStore(s => s.animationConfig);
+  return <div aria-hidden="true" className="look-tile exhibit">
+    <LyricStage lyrics={CINEMATIC_SAMPLE} positionMs={1600} isPlaying={false}
+      config={{ ...config, style, fontSizePx: 22, timingMode: "word", alignment: "center" }} />
+  </div>;
+});
 
 export const AnimationGalleryPage: React.FC = () => {
   const [fullscreenStyle, setFullscreenStyle] = useState<LyricStyleId | null>(
@@ -23,6 +32,15 @@ export const AnimationGalleryPage: React.FC = () => {
   const previewAnchor = useRef({ positionMs: 0, timeMs: 0 });
 
   const animationConfig = useSettingsStore((s) => s.animationConfig);
+  const pins = useSettingsStore(s => s.pins);
+  const togglePin = useSettingsStore(s => s.togglePin);
+  const [preview, setPreview] = useState(animationConfig.style);
+  const [onlyPins, setOnlyPins] = useState(false);
+  const styles = onlyPins && pins.length ? ANIMATION_STYLE_META.filter(s => pins.includes(s.id)) : ANIMATION_STYLE_META;
+  const current = styles.find(s => s.id === preview) ?? styles[0];
+  const step = (delta: number) => setPreview(styles[(styles.indexOf(current) + delta + styles.length) % styles.length].id);
+  const selected = current.id === animationConfig.style;
+  const pinned = pins.includes(current.id);
   const setStyle = useSettingsStore((s) => s.setStyle);
   const setRoute = useNavigationStore((s) => s.setRoute);
 
@@ -65,59 +83,52 @@ export const AnimationGalleryPage: React.FC = () => {
 
   return (
     <div className="workspace-scroll">
-      <div className="workspace-content">
+      <div className="workspace-content look-page">
         <div className="workspace-heading">
-          <div>
-            <h1 className="text-3xl font-editorial tracking-tight text-[var(--cad-text)] mt-1">
-              Style gallery
-            </h1>
-            <p className="text-sm text-[var(--cad-muted)] mt-1">
-              Preview each style with timed lyrics.
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-3">
-            <button type="button" className="glass-pill rounded-full px-3 py-1.5 text-sm"
-              onClick={() => {
-                if (previewPlaying) seekPreview(previewPositionMs);
-                setPreviewPlaying(!previewPlaying);
-              }}>
-              {previewPlaying ? "Pause previews" : "Play previews"}
-            </button>
-            <input type="range" aria-label="Seek sample lyrics" className="w-32 accent-[var(--cad-accent)]"
-              min={0} max={PREVIEW_DURATION_MS - 1} value={previewPositionMs}
-              onChange={(e) => seekPreview(e.currentTarget.valueAsNumber)} />
+          <h1>Style gallery</h1>
+          <div className="look-filters">
+            <button aria-pressed={!onlyPins || !pins.length} onClick={() => setOnlyPins(false)}>All styles · {ANIMATION_STYLE_META.length}</button>
+            <button aria-pressed={onlyPins && !!pins.length} disabled={!pins.length}
+              onClick={() => setOnlyPins(true)}>Pinned · {pins.length}</button>
           </div>
         </div>
-
-        <div className="style-gallery">
-          {ANIMATION_STYLE_META.map(style => {
-            const isActive = animationConfig.style === style.id;
-            return (
-              <article className="style-preview" data-active={isActive} key={style.id}>
-                <header className="style-preview-header">
-                  <h2><small>{style.code}</small>{style.name}</h2>
-                  <button type="button" className="listening-icon" aria-label={'Fullscreen preview ' + style.name}
-                    onClick={() => setFullscreenStyle(style.id)}><Maximize2 size={16} aria-hidden="true" /></button>
-                </header>
-                <div className="style-preview-lyric">
-                  <LyricStage lyrics={CINEMATIC_SAMPLE} positionMs={previewPositionMs} isPlaying={previewPlaying}
-                    config={{ ...animationConfig, style: style.id, fontSizePx: 24, alignment: "center" }} />
-                </div>
-                <div className="style-preview-footer">
-                  <p>{style.shortDesc}</p>
-                  <div>
-                    <button type="button" className="listening-action" aria-label={'Customize ' + style.name}
-                      onClick={() => handleCustomize(style.id)}><SlidersHorizontal size={14} aria-hidden="true" />Edit</button>
-                    <button type="button" className="listening-action" aria-pressed={isActive}
-                      aria-label={'Use ' + style.name} onClick={() => setStyle(style.id)}>
-                      {isActive ? <><Check size={14} aria-hidden="true" />In use</> : "Use style"}
-                    </button>
-                  </div>
-                </div>
-              </article>
-            );
-          })}
-        </div>
+        <section className="look-book" aria-label="Preview styles">
+          <div className="look-stage exhibit" id="style-stage">
+            <LyricStage lyrics={CINEMATIC_SAMPLE} positionMs={previewPositionMs} isPlaying={previewPlaying}
+              config={{ ...animationConfig, style: current.id, timingMode: "word", alignment: "center" }} />
+            <button className="look-prev" aria-label="Previous style" onClick={() => step(-1)}><ChevronLeft /></button>
+            <button className="look-next" aria-label="Next style" onClick={() => step(1)}><ChevronRight /></button>
+            <button className="look-expand" aria-label="Fullscreen preview" onClick={() => setFullscreenStyle(current.id)}><Maximize2 size={17}/></button>
+            <div className="look-scrub">
+              <button aria-label={previewPlaying ? "Pause preview" : "Play preview"} onClick={() => setPreviewPlaying(v => !v)}>
+                {previewPlaying ? <Pause size={15}/> : <Play size={15}/>}
+              </button>
+              <input type="range" aria-label="Seek sample lyrics" min={0} max={PREVIEW_DURATION_MS - 1}
+                value={previewPositionMs} onChange={e => seekPreview(e.currentTarget.valueAsNumber)} />
+            </div>
+          </div>
+          <div className="look-caption">
+            <div aria-live="polite"><h2>{current.name}</h2><p>{current.shortDesc}</p></div>
+            <div className="listening-actions">
+              <button className="listening-icon" aria-label="Pin style" title={pinned ? "Unpin" : "Pin for quick access"}
+                aria-pressed={pinned} onClick={() => { if (pinned && pins.length === 1) setOnlyPins(false); togglePin(current.id); }}>
+                <Pin size={16} fill={pinned ? "currentColor" : "none"}/>
+              </button>
+              <button className="listening-action" onClick={() => handleCustomize(current.id)}><SlidersHorizontal size={15}/>Use & edit</button>
+              <button className="look-use" disabled={selected} onClick={() => setStyle(current.id)}>
+                {selected ? <><Check size={16}/>In use</> : "Use style"}
+              </button>
+            </div>
+          </div>
+          <div className="look-grid">
+            {styles.map(style => <button key={style.id} aria-pressed={style.id === current.id}
+              onClick={() => { setPreview(style.id); document.getElementById("style-stage")?.scrollIntoView({block:"nearest"}); }} title={style.name}>
+              <StyleTile style={style.id} />
+              <span>{style.name}{style.id === animationConfig.style && <Check size={14} aria-label="In use" />}
+                {pins.includes(style.id) && <Pin size={12} aria-label="Pinned"/>}</span>
+            </button>)}
+          </div>
+        </section>
       </div>
 
       {/* Fullscreen Style Preview Modal */}
@@ -147,7 +158,7 @@ export const AnimationGalleryPage: React.FC = () => {
               isPlaying={previewPlaying}
               config={{
                 ...animationConfig,
-                style: fullscreenStyle,
+                style: fullscreenStyle, timingMode: "word",
                 fontSizePx: 46,
                 alignment: "center",
               }}

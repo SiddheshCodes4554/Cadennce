@@ -162,3 +162,55 @@
 @media (prefers-reduced-motion: reduce) {
   .line-art .line-phrase { transform: none; filter: none; opacity: 1 }
 }
+/* Word compositions use the playback clock, including while seeking. */
+.aperture strong, [data-style=aperture] .line-phrase {
+  font-weight: 800; letter-spacing: -.06em;
+  transform: translateY(calc(.2em * var(--e))) scale(calc(1 - .16 * var(--e)));
+  filter: blur(calc(.04em * var(--e)));
+}
+.performance-art .aperture i {
+  left:50%; translate:-50% -50%; top:calc(50% - min(13cqi,12vh));
+  font:500 min(5cqi,4vh)/1.3 var(--font-sans); opacity:.48;
+  filter:blur(.025em); transform:translateY(calc(.7em * var(--e)));
+}
+.performance-art .aperture i:last-child {top:calc(50% + min(13cqi,12vh))}
+.lyric-stage:not([data-compact]) .performance-art .aperture strong {font-size:min(var(--fit),15cqi,13vh,calc(var(--measure)*3))}
+.teletype strong,[data-style=teletype] .line-phrase {font-family:var(--font-mono);font-weight:500}
+.teletype strong::after,[data-style=teletype] .line-phrase::after {
+  content:"";position:absolute;inset-inline-start:100%;top:14%;height:72%;width:.075em;
+  background:var(--tone);opacity:calc(1 - var(--p)*.55);box-shadow:0 0 .3em var(--tone)
+}
+.teletype strong {max-width:88%;transform:translateY(calc(.07em * var(--e)))}
+.starmap strong,[data-style=starmap] .line-phrase {
+  font-family:Georgia,serif;font-style:italic;font-weight:400;
+  text-shadow:0 0 calc(.1em + .18em * var(--e)) #b6b4ff;
+  transform:scale(calc(.96 + .04 * var(--p)))
+}
+.starmap svg,.resonance span {
+  position:absolute;left:50%;translate:-50% -50%;top:calc(50% + min(12cqi,11vh));
+  width:min(66cqi,64vh);color:var(--tone);fill:currentColor
+}
+.starmap svg path {filter:drop-shadow(0 0 1px currentColor)}
+.resonance strong,[data-style=waveform] .line-phrase {
+  font-weight:850;letter-spacing:-.055em;transform:scaleX(calc(1 - .15 * var(--e)));
+  color:color-mix(in srgb,var(--tone) calc(65% * var(--e)),currentColor)
+}
+.resonance span {display:flex;align-items:center;justify-content:center;gap:1.5%;height:min(7cqi,6vh)}
+.resonance b {width:1%;border-radius:1em;background:currentColor;height:calc(100% * var(--amp));transform:scaleY(calc(.35 + .65 * (1 - var(--p))))}
+.lyric-stage:not([data-compact]) .performance-art :is(.resonance,.starmap) strong {
+  font-size:min(var(--fit),17cqi,15vh,calc(var(--measure)*3));bottom:min(2cqi,2vh)
+}
+/* Leave the compact translation row clear while retaining the style signature. */
+[data-compact] :is(.resonance span,.starmap svg) {
+  width:min(38cqi,62cqh);height:7cqh;top:calc(50% + 19cqh)
+}
+[data-compact] .aperture strong {letter-spacing:-.045em}
+[data-compact] .starmap strong {text-shadow:0 0 .12em #bbbaff,0 1px 4px #000}
+[data-compact] .resonance strong {font-weight:850}
+.exhibit:has([data-style=aperture]) {background:radial-gradient(ellipse at 50% 100%,#823750,#281725 70%)}
+.exhibit:has([data-style=teletype]) {background:linear-gradient(140deg,#17352f,#091314)}
+.exhibit:has([data-style=starmap]) {background:radial-gradient(ellipse at 30% 0,#454679,#12132b 80%)}
+.exhibit:has([data-style=waveform]) {background:linear-gradient(160deg,#49251f,#180d19)}
+@media(prefers-reduced-motion:reduce) {
+  .performance .performance-art strong,.performance-art .aperture i {transform:none;filter:none}
+}

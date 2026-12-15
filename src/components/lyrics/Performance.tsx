@@ -4,6 +4,31 @@ import { clamp01, getActiveWordIndex, getWordProgress } from "@/engines/lyrics/t
 import { editorialLayout } from "./cinematicCue";
 import type { LyricRendererProps } from "./types";
 
+const segmenter = typeof Intl.Segmenter === "function"
+  ? new Intl.Segmenter(undefined, { granularity: "grapheme" }) : null;
+
+export function typedWord(text: string, progress: number) {
+  // Keep combining marks and conjuncts together on every frame.
+  if (!segmenter) return text;
+  const letters = Array.from(segmenter.segment(text), part => part.segment);
+  return letters.slice(0, Math.max(1, Math.ceil(letters.length * progress * 1.4))).join("");
+}
+
+function Constellation({ index, count }: { index: number; count: number }) {
+  const start = Math.floor(index / 9) * 9;
+  const points = Array.from({length: Math.min(count - start, 9)}, (_, i) => ({
+    x: 50 + (i - (Math.min(count - start, 9) - 1) / 2) * 10,
+    y: 6 + Math.sin((i + start) * 2.4) * 3,
+  }));
+  return <svg viewBox="0 0 100 12" aria-hidden="true">
+    <polyline fill="none" stroke="currentColor" strokeWidth=".2" opacity=".42"
+      points={points.map(({x,y}) => x + "," + y).join(" ")} />
+    {points.map(({x,y},i) => i + start === index
+      ? <path key={i} transform={`translate(${x} ${y})`} d="M0 -3 Q.2 -.2 3 0 Q.2 .2 0 3 Q-.2 .2 -3 0 Q-.2 -.2 0 -3" />
+      : <circle key={i} cx={x} cy={y} r=".65" opacity={i + start < index ? 1 : .35} />)}
+  </svg>;
+}
+
 function LineArt({ text, style, size, compact }: {
   text: string;
   style: LyricRendererProps["config"]["style"];
@@ -78,6 +103,18 @@ export function Performance({ snapshot, positionMs, config, compact }: LyricRend
   } as CSSProperties;
   function scene() {
     switch (config.style) {
+      case "aperture":
+        return <div className="aperture"><i>{before}</i><strong>{text}</strong><i>{after}</i></div>;
+      case "teletype":
+        return <div className="teletype"><strong>{typedWord(text, word ? progress : 0)}</strong></div>;
+      case "starmap":
+        return <div className="starmap"><strong>{text}</strong>
+          <Constellation index={Math.max(0,index)} count={words.length} /></div>;
+      case "waveform":
+        return <div className="resonance"><strong>{text}</strong>
+          <span>{Array.from({length: 37}, (_, i) => <b key={i} style={{
+            "--amp": .18 + .82 * Math.abs(Math.cos(i * .46 + ordinal) * Math.sin(i * .17)),
+          } as CSSProperties} />)}</span></div>;
       case "kinetic-editorial":
         return <div className="cut" data-layout={editorialLayout(text,ordinal,index === words.length - 1)}>
           <i aria-hidden>{before}</i><strong>{text}</strong><em aria-hidden>{after}</em>

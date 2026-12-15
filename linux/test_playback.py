@@ -22,6 +22,10 @@ class LinuxPlayback(unittest.TestCase):
         self.assertEqual(data["controls"], dict(play=False, pause=True, previous=False,
                                                 next=True, seek=True))
 
+    def test_single_artist_string(self):
+        self.players[1]["Metadata"]["xesam:artist"] = "Coldplay"
+        self.assertEqual(snapshot(self.players, None)["artist"], "Coldplay")
+
     def test_override_and_loss(self):
         self.assertEqual(snapshot(self.players, "a")["appId"], "a")
         self.assertEqual(snapshot(self.players, "gone")["appId"], "b")

@@ -61,6 +61,8 @@ interface PlayerState {
   moveSample: (from:number, to:number) => void;
   track: TrackMetadata;
   lyrics: LyricsTimeline | null;
+  lyricOffsets: Map<string, number>;
+  setLyricOffset: (ms: number) => void;
   lyricsStatus: LyricsStatus;
   lyricsError?: string;
   englishLyrics: LyricsTimeline | null;
@@ -87,8 +89,36 @@ interface PlayerState {
   selectSampleTrack: (index: number) => void;
 }
 
-export const selectDisplayedLyrics = (state: PlayerState) =>
-  state.englishLyricsStatus === "visible" ? state.englishLyrics : state.lyrics;
+const offsetsKey = "cadennce:lyric-offsets";
+function readOffsets(): Map<string,number> {
+  try {
+    const entries: [string, number][] = JSON.parse(localStorage.getItem(offsetsKey) ?? "[]");
+    return new Map(entries.slice(-200).filter(([id,ms]) =>
+      typeof id === "string" && Number.isFinite(ms) && Math.abs(ms) <= 5000));
+  } catch { return new Map(); }
+}
+
+// Cache the shifted view so frame ticks do not rebuild a song or re-send it to other windows.
+const shifted = new WeakMap<LyricsTimeline, { ms: number; view: LyricsTimeline }>();
+export function shiftLyrics(source: LyricsTimeline, ms: number) {
+  if (!ms || source.timingPrecision === "unsynchronized") return source;
+  const cached = shifted.get(source);
+  if (cached?.ms === ms) return cached.view;
+  const move = <T extends {startTime:number; endTime:number}>(cue:T) => ({
+    ...cue, startTime: cue.startTime + ms, endTime: cue.endTime + ms,
+  });
+  const view = { ...source, lines: source.lines.map(line => ({
+    ...move(line), words: line.words.map(move),
+    translation: line.translation && { ...line.translation, words: line.translation.words.map(move) },
+  })) };
+  shifted.set(source, {ms, view});
+  return view;
+}
+
+export function selectDisplayedLyrics(state: PlayerState) {
+  const source = state.englishLyricsStatus === "visible" ? state.englishLyrics : state.lyrics;
+  return source && shiftLyrics(source, state.lyricOffsets.get(state.track.id) ?? 0);
+}
 
 export const selectEnglishDisplayMode = (state: PlayerState): LanguageDisplayMode | undefined =>
   state.englishLyricsStatus === "visible" ? "bilingual" : state.englishLyricsStatus === "hidden" ? "original" : undefined;
@@ -230,6 +260,17 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
     moveSample: (from, to) => set({sampleOrder: sampleProvider.move(from,to)}),
     track: SAMPLE_TRACKS[0].track,
     lyrics: SAMPLE_TRACKS[0].lyrics,
+    lyricOffsets: readOffsets(),
+    setLyricOffset: ms => {
+      if (!Number.isFinite(ms)) return;
+      const {track, lyricOffsets} = get();
+      const offsets = new Map(lyricOffsets);
+      offsets.delete(track.id);
+      if (ms) offsets.set(track.id, Math.max(-5000, Math.min(5000, ms)));
+      const entries = [...offsets].slice(-200);
+      try { localStorage.setItem(offsetsKey, JSON.stringify(entries)); } catch { /* Session only */ }
+      set({lyricOffsets: new Map(entries)});
+    },
     lyricsStatus: "ready",
     englishLyrics: null,
     englishLyricsStatus: "idle",

@@ -3,6 +3,7 @@ import { ANIMATION_STYLE_META, isListeningStyle } from "./types";
 
 
 export function ListeningStylePicker() {
+  const pins = useSettingsStore(state => state.pins);
   const selected = useSettingsStore(state => state.animationConfig.style);
   const setStyle = useSettingsStore(state => state.setStyle);
   return (
@@ -11,7 +12,8 @@ export function ListeningStylePicker() {
         const style = event.target.value;
         if (isListeningStyle(style)) setStyle(style);
       }}>
-      {ANIMATION_STYLE_META.map(style => <option key={style.id} value={style.id}>{style.name}</option>)}
+      {[true, false].map(pinned => ANIMATION_STYLE_META.filter(style => pins.includes(style.id) === pinned)
+        .map(style => <option key={style.id} value={style.id}>{pinned ? "\u2605 " : ""}{style.name}</option>))}
     </select><TimingPicker /></>
   );
 }

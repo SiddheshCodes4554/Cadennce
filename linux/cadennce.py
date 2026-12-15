@@ -6,13 +6,49 @@ from pathlib import Path
 import re
 import subprocess
 from urllib.parse import unquote, urlencode, urlsplit
-from urllib.request import urlopen
+from urllib.error import HTTPError
+from urllib.request import HTTPRedirectHandler, Request, build_opener, urlopen
 
 PREFIX = "org.mpris.MediaPlayer2."
 PATH = "/org/mpris/MediaPlayer2"
 PLAYER = PREFIX + "Player"
 ACTIONS = {"play": "Play", "pause": "Pause", "next": "Next",
            "previous": "Previous", "seek": "SetPosition"}
+
+
+LYRIC_ENDPOINTS = {
+    "https://lrclib.net/api/get",
+    "https://lrclib.net/api/search",
+    "https://unison.betterlyrics.org/lyrics",
+    "https://api.betterlyrics.org/qq/getLyrics",
+    "https://api.betterlyrics.org/kugou/getLyrics",
+}
+
+
+class NoRedirect(HTTPRedirectHandler):
+    def redirect_request(self, *args):
+        return None
+
+
+def lyrics_request(url):
+    # The local WebKit document may only request known public provider routes.
+    if (not isinstance(url, str) or len(url) > 8192 or not url.isascii()
+            or url.partition("?")[0] not in LYRIC_ENDPOINTS or "#" in url
+            or any(ord(ch) < 33 or ord(ch) == 127 for ch in url)):
+        raise ValueError("Invalid lyric endpoint")
+    request = Request(url, headers={
+        "Accept": "application/json",
+        "User-Agent": "Cadennce (+https://github.com/SiddheshCodes4554/Cadennce)",
+    })
+    try:
+        with build_opener(NoRedirect()).open(request, timeout=5) as response:
+            data = response.read(2_000_001)
+            if len(data) > 2_000_000:
+                raise ValueError("Lyrics response too large")
+            return dict(status=response.status, body=data.decode("utf-8-sig"))
+    except HTTPError as error:
+        with error:
+            return dict(status=error.code, retryAfter=error.headers.get("Retry-After"))
 
 
 def artwork(uri):
@@ -44,6 +80,8 @@ def snapshot(players, preferred):
         return (p["id"] == preferred, p["status"] == "playing", p["status"] == "paused")
     current = max(players, key=rank, default={})
     meta = current.get("Metadata", {})
+    artists = meta.get("xesam:artist") or []
+    artist = artists if isinstance(artists, str) else ", ".join(artists)
     name = current.get("id")
     controls = {key: bool(current.get("CanControl", True) and
                           current.get("Can" + {"next": "GoNext", "previous": "GoPrevious",
@@ -51,7 +89,7 @@ def snapshot(players, preferred):
                 for key, method in ACTIONS.items()}
     controls["seek"] &= bool(meta.get("mpris:trackid"))
     return dict(connected=bool(name), appId=name, sourceApp=current.get("label"),
-                title=meta.get("xesam:title"), artist=", ".join(meta.get("xesam:artist", [])),
+                title=meta.get("xesam:title"), artist=artist.strip(),
                 album=meta.get("xesam:album"), artworkDataUrl=artwork(meta.get("mpris:artUrl", "")),
                 status=current.get("status", "stopped"),
                 positionMs=max(0, int(current.get("Position", 0)) // 1000),
@@ -140,10 +178,12 @@ def main():
     uri = Path(__file__).resolve().with_name("index.html").as_uri()
     sessions = None
     media = ThreadPoolExecutor(max_workers=1)
-    network = ThreadPoolExecutor(max_workers=2)
+    network = ThreadPoolExecutor(max_workers=4)
 
     def dispatch(command, args):
         nonlocal sessions
+        if command == "lyrics":
+            return lyrics_request(args["url"])
         if command == "check_update":
             return check_update()
         if command == "install_update":
@@ -188,7 +228,7 @@ def main():
             except Exception as exc:
                 GLib.idle_add(reply, key, None, type(exc).__name__)
 
-        pool = network if command in ("translate", "check_update", "install_update") else media
+        pool = network if command in ("lyrics", "translate", "check_update", "install_update") else media
         pool.submit(dispatch, command, args).add_done_callback(complete)
 
     def restrict_navigation(view, decision, kind):

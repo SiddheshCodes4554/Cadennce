@@ -1,6 +1,7 @@
 """Build a portable Debian package from the production frontend on stdin."""
 from io import BytesIO
 import json
+import os
 from pathlib import Path
 import sys
 import tarfile
@@ -36,8 +37,11 @@ def member(name, data):
 
 def build(html):
     version = json.loads(Path("package.json").read_text())["version"]
+    revision = int(os.environ.get("CADENNCE_DEB_REVISION", "1"))
+    if revision < 1:
+        raise ValueError("Invalid Debian revision")
     control = f"""Package: cadennce
-Version: {version}-1
+Version: {version}-{revision}
 Architecture: all
 Section: sound
 Priority: optional
@@ -74,7 +78,7 @@ StartupNotify=true
         ("usr/share/icons/hicolor/128x128/apps/cadennce.png",
          Path("src-tauri/icons/128x128.png").read_bytes(), 0o644),
     ]
-    target = Path(f"src-tauri/target/release/bundle/deb/cadennce_{version}-1_all.deb")
+    target = Path(f"src-tauri/target/release/bundle/deb/cadennce_{version}-{revision}_all.deb")
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_bytes(b"!<arch>\n" + member("debian-binary", b"2.0\n") +
                        member("control.tar.gz", archive([("control", control.encode(), 0o644)])) +
