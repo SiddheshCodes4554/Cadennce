@@ -1,7 +1,7 @@
 {
   "name": "cadennce",
   "private": true,
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Cadennce — Feel every word. See every beat. An open-source Windows desktop music & synchronized lyrics experience.",
   "type": "module",
   "scripts": {
