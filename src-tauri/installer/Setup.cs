@@ -211,7 +211,10 @@ class Setup {
         action.IsDefault=false;
 #else
         if (File.Exists(App)) {
-            heading.Text="Reinstall Cadennce";
+            var installed = new Version(FileVersionInfo.GetVersionInfo(App).FileVersion);
+            bool upgrading = installed < new Version(VersionText);
+            heading.Text=upgrading ? "Update Cadennce" : "Reinstall Cadennce";
+            if (upgrading) action.Content="Update to " + VersionText;
             body.Text="Close Cadennce before continuing. Your settings and lyrics cache will stay in place.";
             desktop.IsChecked=File.Exists(Desktop);
         }
